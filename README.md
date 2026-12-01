@@ -122,11 +122,11 @@ and the sheet layout.
 ## Email addresses
 
 Addresses are now `first.last@ktron.com`. The shared engineering clerk mailbox
-(`fpm_PAC_EngineeringClerk`) has no ktron.com equivalent yet, so the code still
-uses the coperion.com address, which redirects to the right people. It is
-defined once as `ENGINEERING_CLERK_EMAIL` in `Schedule.bas` and in the order
-entry module, so switching to a ktron.com group later is a one line change per
-workbook. Some addresses also come from the `WW_Prod_Eng_Names` SQL table
+(`fpm_PAC_EngineeringClerk`) has been retired. Anything that used to go to the
+clerks now goes to Michelle Young and Staci Voboril (`michelle.young@ktron.com;
+staci.voboril@ktron.com`). The pair is defined once as `ENGINEERING_CLERK_EMAIL`
+in `Schedule.bas` and in the order entry module, so any future change is a one
+line edit per workbook. Some addresses also come from the `WW_Prod_Eng_Names` SQL table
 (`WW_Email`), which is outside this repo.
 
 ## Notes

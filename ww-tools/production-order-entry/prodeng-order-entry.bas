@@ -132,9 +132,9 @@ Public Const databaseConnectionString As String = "Driver={SQL Server};Server=" 
 '===============================================================================
 ' This is the network share where order folder structures and transmittal templates
 ' are created before being zipped and uploaded into Windchill.
-'Shared engineering clerk mailbox. The @ktron.com address does not exist yet, so this still uses the
-'coperion.com address, which redirects. Change it here once a ktron.com group is created.
-Private Const ENGINEERING_CLERK_EMAIL As String = "fpm_PAC_EngineeringClerk@coperion.com"
+'Engineering clerk recipients. Everything that used to go to the FPM PAC Engineering Clerks mailbox now
+'goes to Michelle Young and Staci Voboril. Semicolon separated so it can drop into any To/CC line.
+Private Const ENGINEERING_CLERK_EMAIL As String = "michelle.young@ktron.com; staci.voboril@ktron.com"
 
 Private Const TEMP_ORDER_BASE As String = "\\cop.hi.corp\fileserver\CFE\CPS\WWQ-FS01\orders\Common Files\CPE\Temporary_Order_Files\"
 

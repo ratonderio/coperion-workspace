@@ -64,9 +64,9 @@ Public oRs As ADODB.Recordset
 
 Public Const Path_SAP As String = "W:\Manufacturing\Projects\Data"
 
-'Shared engineering clerk mailbox. The @ktron.com address does not exist yet, so this still uses the
-'coperion.com address, which redirects. Change it here once a ktron.com group is created.
-Public Const ENGINEERING_CLERK_EMAIL As String = "fpm_PAC_EngineeringClerk@coperion.com"
+'Engineering clerk recipients. Everything that used to go to the FPM PAC Engineering Clerks mailbox now
+'goes to Michelle Young and Staci Voboril. Semicolon separated so it can drop into any To/CC line.
+Public Const ENGINEERING_CLERK_EMAIL As String = "michelle.young@ktron.com; staci.voboril@ktron.com"
 
 Public Const serverName As String = "USLXA-P-SQL01.cps.local"
 Public Const databaseName As String = "PAC1CPE"
