@@ -132,9 +132,9 @@ Public Const databaseConnectionString As String = "Driver={SQL Server};Server=" 
 '===============================================================================
 ' This is the network share where order folder structures and transmittal templates
 ' are created before being zipped and uploaded into Windchill.
-'Engineering clerk recipients. Everything that used to go to the FPM PAC Engineering Clerks mailbox now
-'goes to Michelle Young and Staci Voboril. Semicolon separated so it can drop into any To/CC line.
-Private Const ENGINEERING_CLERK_EMAIL As String = "michelle.young@ktron.com; staci.voboril@ktron.com"
+'Engineering clerk mailbox. Everything that used to go to the FPM PAC Engineering Clerks now goes to
+'this address. Change it here if it moves again.
+Private Const ENGINEERING_CLERK_EMAIL As String = "orderdashboard2@coperion.com"
 
 Private Const TEMP_ORDER_BASE As String = "\\cop.hi.corp\fileserver\CFE\CPS\WWQ-FS01\orders\Common Files\CPE\Temporary_Order_Files\"
 
