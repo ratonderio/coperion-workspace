@@ -65,6 +65,23 @@ its control layout and images.
 5. **Scheduler status** gives schedulers visibility into their orders, and the
    **SAP tools** support the BOM and part number work throughout.
 
+## Status and direction
+
+Read this before proposing large refactors.
+
+- These workbooks are being phased out. The company is moving to Monday (monday.com) as the single
+  tool for everything, and IT is leading that implementation. The repo owner's involvement is not settled. The timeline is
+  "the next few weeks" as of December 2026 and is not firm. Treat new work here as maintenance
+  and as a record of how the numbers are defined, not as a long-lived investment.
+- `production-engineering-manager` is on the chopping block. It is rarely used and adds noise.
+  Its only remaining purpose is a sheet that can update any `Prod_Eng` field by hand. Do not build
+  new features on it, and do not copy its patterns.
+- Actual hours (the `cpe_time` table that `production-engineering-manager` reads) have not been
+  filled in for a long time. Do not use them for reporting or for estimate versus actual
+  comparisons. Estimated hours (`PC_Est`, `ME_Est`) are the only usable hours data.
+- Because the data will be re-created in another system, writing down what the data means
+  (below) matters more than polishing the VBA. Nobody outside this repo knows these quirks.
+
 ## Working with the VBA
 
 - Edit the code in the repo, then update the live workbook: download the repo
@@ -127,6 +144,76 @@ clerks now goes to `orderdashboard2@coperion.com`. It is defined once as
 `ENGINEERING_CLERK_EMAIL` in `Schedule.bas` and in the order entry module, so any
 future change is a one line edit per workbook. Some addresses also come from the `WW_Prod_Eng_Names` SQL table
 (`WW_Email`), which is outside this repo.
+
+## `Prod_Eng` data notes and KPI definitions
+
+Everything here was confirmed against the VBA in this repo or stated by the repo owner, except
+where it says "assumed".
+
+### How `Prod_Eng` is shaped
+
+- **One row per order line**, keyed by `Order_Num` plus `Line_Num`. An order has several rows, so
+  count orders with `COUNT(DISTINCT Order_Num)` and never `COUNT(*)`.
+- **PC and ME are the two engineering components.** `PC1`/`PC2` are the controls/electrical
+  engineers and `ME1`/`ME2` are the mechanical engineers. (The older `cpe_main` table called PC
+  "EE".) Each has its own status, release dates and estimate.
+- **An unassigned component stores `N/A`** in `PC1` or `ME1` (order entry also treats `0` and
+  blank as unassigned). That is how to tell that an order has no PC or no ME component.
+- **Release dates:** `PC_Rel_F`/`ME_Rel_F` are the forecast release, and `PC_Act_Rel`/`ME_Act_Rel`
+  are the actual release. `Schedule.bas` stamps the actual date on every line of the order that
+  belongs to the engineer doing the release (`WHERE Order_Num = ... AND PC1 = ...`). It is
+  per engineer, not per order, so one order can have lines released on different days or by
+  different engineers.
+- **Unreleased lines hold a placeholder date near 1900**, not NULL. `Schedule.bas` tests this as
+  `Act_Rel < 3` (a date serial under 3). Anything on or after 1901-01-01 is a real release date.
+  A normal range test (`>= start AND < end`) excludes the placeholder, but a one-sided test such
+  as `Act_Rel < end` does not.
+- **`PC_Est` and `ME_Est` are estimated hours and are stored per line**, so summing them over
+  lines is correct. `PC_CO_Est` and `ME_CO_Est` are change-order hours (start at 0).
+- **`Supp_Est`, `Soft_Est` and `PM_Est` are order-level values copied onto every line** by order
+  entry. Never `SUM` them across lines, because that multiplies them by the line count.
+- Dates in SQL strings should be `yyyymmdd` literals, and an inclusive end date is written as
+  `< (end date + 1 day)`.
+
+### Order Count report (`GetOrderCount` in `KPI_Reporting.bas`)
+
+Reads a start and end date from the `Order Count` sheet (`B3`, `B4`, end date inclusive) and
+fills `B6:C8`. The definitions below were set by the repo owner. The query and these definitions
+must stay in sync, and the code comment on `GetOrderCount` repeats them.
+
+| Row | Orders (column B) | Est hours (column C) |
+| --- | --- | --- |
+| PC | Distinct orders with at least one line whose `PC_Act_Rel` is in the range. | `SUM(PC_Est)` over only the lines whose `PC_Act_Rel` is in the range. |
+| ME | Same, using `ME_Act_Rel`. | `SUM(ME_Est)` over only the lines whose `ME_Act_Rel` is in the range. |
+| Total | Orders that are **complete**, counted once, in the range in which they completed. | PC hours plus ME hours. |
+
+A few points that are easy to get wrong:
+
+- **Total orders needs both components done.** An order has a PC (or ME) component if any line
+  has a PC1 (or ME1) engineer assigned, or has a release date. The component is complete once
+  any of its lines has a real release date. The order is complete when every component it has is
+  complete, so a PC-only completion counts in the PC row but not in the Total row if ME is still
+  open (and the same for ME). An order with only a PC or only an ME component completes when
+  that one does.
+- **An order is counted in Total exactly once,** in the range that contains its completion date,
+  which is the later of its components' first release dates. It is never counted twice because
+  lines were released on different days or by different engineers.
+- **PC and ME rows are not de-duplicated across ranges.** An order whose PC lines were released
+  in January and February appears in the PC row of both months. Within one range it is counted
+  once.
+- **Hours cover released lines, not every line of the order.** This was a deliberate choice by
+  the repo owner: hours follow the lines that were actually released for that component in the
+  range. They are not limited to complete orders. That means Total hours does not necessarily
+  match the hours of the orders in the Total orders count, and that is intended.
+- **Check with the owner before changing a definition.** A diagnostic against live data (an
+  earlier question about whether released-line hours differ from all-line hours) found only two
+  ME orders where they differed, which is why the line-level definition was kept.
+
+Verification: the query was checked against a synthetic SQLite copy of the table covering PC-only
+orders, ME-only orders, open ME or PC, different engineers per line, completion across months,
+the end date boundary and unreleased orders. It has not been run against the production SQL
+Server by an AI. T-SQL specific points to re-check if it errors are the `COALESCE` and `MIN(CASE
+...)` aggregates and the column types of the `Est` fields (assumed numeric).
 
 ## Notes
 
