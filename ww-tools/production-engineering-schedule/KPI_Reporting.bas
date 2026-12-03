@@ -157,4 +157,93 @@ Sub get_yearly_engineering_orders(ByVal report_year As String)
 
 End Sub
 
+'Orders released in a date range, with the estimated hours on those orders.
+'Reads the start/end dates from the "Order Count" sheet (B3, B4) and fills
+'  B6:B8 = distinct orders released (total, PC, ME)
+'  C6:C8 = estimated hours on those orders (Prod_Eng.PC_Est / ME_Est)
+'An order counts as released for PC (or ME) when PC_Act_Rel (or ME_Act_Rel) falls in the range.
+'Prod_Eng has one row per order line, so orders are counted with COUNT(DISTINCT Order_Num)
+'and hours are summed over only the lines released in the range.
+'The Total row is PC hours + ME hours; it is not de-duplicated because PC_Est and ME_Est are different work.
+Public Sub GetOrderCount()
+
+    Dim ws As Worksheet
+    Dim start_date As Date
+    Dim end_date As Date
+    Dim sql_start As String
+    Dim sql_end As String
+    Dim pc_in_range As String
+    Dim me_in_range As String
+    Dim sql_query As String
+    Dim output_range As Range
+
+    On Error GoTo ErrorHandler
+
+    Set ws = ThisWorkbook.Worksheets("Order Count")
+    Set output_range = ws.Range("B6")
+
+    ' Validate input dates
+    If Not IsDate(ws.Range("B3").Value) Or _
+       Not IsDate(ws.Range("B4").Value) Then
+
+        MsgBox "Please enter valid start and end dates.", vbExclamation
+        Exit Sub
+
+    End If
+
+    start_date = DateValue(ws.Range("B3").Value)
+    end_date = DateValue(ws.Range("B4").Value)
+
+    If start_date > end_date Then
+        MsgBox "Start date cannot be after end date.", vbExclamation
+        Exit Sub
+    End If
+
+    'End date is inclusive, so the upper bound is midnight at the start of the next day
+    sql_start = "'" & Format$(start_date, "yyyymmdd") & "'"
+    sql_end = "'" & Format$(DateAdd("d", 1, end_date), "yyyymmdd") & "'"
+
+    pc_in_range = "(PC_Act_Rel >= " & sql_start & " AND PC_Act_Rel < " & sql_end & ")"
+    me_in_range = "(ME_Act_Rel >= " & sql_start & " AND ME_Act_Rel < " & sql_end & ")"
+
+    ' Build SQL query: one row per output row (1 = total, 2 = PC, 3 = ME), two columns (orders, est hours)
+    sql_query = _
+        "SELECT Total_Orders, Est_Hours FROM (" & _
+        "SELECT 1 AS Sort_Order, COUNT(DISTINCT Order_Num) AS Total_Orders, " & _
+        "COALESCE(SUM(CASE WHEN " & pc_in_range & " THEN PC_Est ELSE 0 END), 0) + " & _
+        "COALESCE(SUM(CASE WHEN " & me_in_range & " THEN ME_Est ELSE 0 END), 0) AS Est_Hours " & _
+        "FROM dbo.Prod_Eng " & _
+        "WHERE " & pc_in_range & " OR " & me_in_range & " " & _
+        "UNION ALL " & _
+        "SELECT 2, COUNT(DISTINCT Order_Num), COALESCE(SUM(PC_Est), 0) " & _
+        "FROM dbo.Prod_Eng " & _
+        "WHERE " & pc_in_range & " " & _
+        "UNION ALL " & _
+        "SELECT 3, COUNT(DISTINCT Order_Num), COALESCE(SUM(ME_Est), 0) " & _
+        "FROM dbo.Prod_Eng " & _
+        "WHERE " & me_in_range & _
+        ") AS Release_Counts ORDER BY Sort_Order;"
+
+    ' Set output labels
+    ws.Range("B5").Value = "Orders"
+    ws.Range("C5").Value = "Est Hours"
+    ws.Range("A6").Value = "Total Orders Released"
+    ws.Range("A7").Value = "PC Orders Released"
+    ws.Range("A8").Value = "ME Orders Released"
+
+    ' Clear previous results
+    ws.Range("B6:C8").ClearContents
+
+    ' Execute query
+    get_and_paste_sql_query sql_query, output_range
+
+    Exit Sub
+
+ErrorHandler:
+
+    MsgBox "Error retrieving order count:" & vbCrLf & _
+           Err.Description, vbCritical
+
+End Sub
+
 
