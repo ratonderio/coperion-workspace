@@ -5,30 +5,113 @@ Private oRs As ADODB.Recordset
 Private thisUser As String
 
 Private Sub Workbook_Open()
+    Dim userFound As Boolean
+    Dim altUserName As String
+    Dim altMatchCount As Long
+
     'Get current username
-    thisUser = Environ$("Username")
-    
+    thisUser = Trim$(Environ$("Username"))
+
     'Create connection, define connection string and open
     'Connect to PAC1CPE Database
     Set oCon = New ADODB.connection
     oCon.ConnectionString = databaseConnectionString
     oCon.Open
-    
+
     'Set, Open, and Copy Recordset
     Set oRs = oCon.Execute("Select * FROM PAC1CPE.dbo.WW_Prod_Eng_Names WHERE WW_Active = 'Y' AND WW_Department IN ('ME', 'PC')")
     ScheduleWS.Range("AF3").Value = thisUser
     ScheduleWS.Range("AE4").CopyFromRecordset oRs
-    
-    'Close Recordset and Connection, Set to Nothing
+
+    'Close Recordset
     oRs.Close: Set oRs = Nothing
+
+    'AE3 looks the user up in the table above and returns N/A when the username is not in it
+    ScheduleWS.Calculate
+    userFound = IsUserFound(ScheduleWS.Range("AE3").Value)
+
+    'Some accounts log in as first initial + last name (jpurdon) instead of the
+    'table's lastname-firstthree format (purdon-jos). If the username was not found,
+    'convert the table's names to the login format and try again with the match.
+    If Not userFound Then
+        altUserName = FindUserNameByLoginFormat(thisUser, altMatchCount)
+        If altMatchCount = 1 Then
+            ScheduleWS.Range("AF3").Value = altUserName
+            ScheduleWS.Calculate
+            userFound = IsUserFound(ScheduleWS.Range("AE3").Value)
+        End If
+    End If
+
+    'Close Connection, Set to Nothing
     oCon.Close: Set oCon = Nothing
-    
-    'Update user initials (uppercase)
-    ScheduleWS.Range("A2").Value = ScheduleWS.Range("AE3").Value
-    
-    'Update Schedule
-    Order_Query
+
+    If userFound Then
+        'Update user initials (uppercase)
+        ScheduleWS.Range("A2").Value = ScheduleWS.Range("AE3").Value
+
+        'Update Schedule
+        Order_Query
+    ElseIf altMatchCount > 1 Then
+        MsgBox "More than one user in the schedule user list matches the username """ & thisUser & """." & vbNewLine & vbNewLine & _
+               "No orders were loaded. Please contact the workbook owner to have your username added.", _
+               vbExclamation, "Production Engineering Schedule"
+    Else
+        MsgBox "The username """ & thisUser & """ could not be found in the schedule user list." & vbNewLine & vbNewLine & _
+               "No orders were loaded. Please contact the workbook owner to have your username added.", _
+               vbExclamation, "Production Engineering Schedule"
+    End If
+
     'Update user registry
     WW_Tools_Lib.update_user_registry False
-    
+
 End Sub
+
+'True if the AE3 lookup returned a real user (it returns N/A, an error or blank when there is no match)
+Private Function IsUserFound(ByVal lookupResult As Variant) As Boolean
+    If IsError(lookupResult) Then Exit Function
+    Select Case UCase$(Trim$(CStr(lookupResult)))
+        Case vbNullString, "N/A"
+        Case Else: IsUserFound = True
+    End Select
+End Function
+
+'Search the active ME/PC names (WW_Name, "lastname-firstthree", e.g. "purdon-jos") for the one whose
+'first initial + last name ("jpurdon") equals the login username. Returns that WW_Name and sets
+'matchCount to the number of different names that matched; if it is not exactly 1 the result is
+'ambiguous or missing and should not be used. Requires oCon to be open.
+Private Function FindUserNameByLoginFormat(ByVal loginName As String, ByRef matchCount As Long) As String
+    Dim dbName As String
+    Dim firstMatch As String
+
+    matchCount = 0
+    If Len(loginName) = 0 Then Exit Function
+
+    Set oRs = oCon.Execute("SELECT WW_Name FROM PAC1CPE.dbo.WW_Prod_Eng_Names WHERE WW_Active = 'Y' AND WW_Department IN ('ME', 'PC')")
+    Do While Not oRs.EOF
+        dbName = Trim$(oRs.Fields("WW_Name").Value & vbNullString)
+        If StrComp(ToLoginFormat(dbName), loginName, vbTextCompare) = 0 Then
+            'The same name listed twice is still one person
+            If matchCount = 0 Then
+                firstMatch = dbName
+                matchCount = 1
+            ElseIf StrComp(dbName, firstMatch, vbTextCompare) <> 0 Then
+                matchCount = matchCount + 1
+            End If
+        End If
+        oRs.MoveNext
+    Loop
+    oRs.Close: Set oRs = Nothing
+
+    If matchCount = 1 Then FindUserNameByLoginFormat = firstMatch
+End Function
+
+'"purdon-jos" -> "jpurdon": the first letter after the last "-" followed by everything before it.
+'Returns an empty string for a name that is not in lastname-firstthree format.
+Private Function ToLoginFormat(ByVal dbName As String) As String
+    Dim dashPos As Long
+
+    dashPos = InStrRev(dbName, "-")
+    If dashPos < 2 Or dashPos >= Len(dbName) Then Exit Function
+
+    ToLoginFormat = Mid$(dbName, dashPos + 1, 1) & Left$(dbName, dashPos - 1)
+End Function

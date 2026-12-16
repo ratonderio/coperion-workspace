@@ -117,6 +117,26 @@ now. This looks like redirection set up by IT, not a permanent guarantee. When
 a path stops working, check here first. Prefer the UNC form over the `I:`
 letter in code, because drive letters are mapped per user.
 
+## Windows usernames and the schedule login
+
+The production engineering schedule identifies the engineer from the Windows username
+(`Environ$("Username")`), which `Workbook_Open` matches against `WW_Name` in
+`WW_Prod_Eng_Names`. `WW_Name` is in the `lastname-firstthree` format (`purdon-jos`).
+
+Some accounts now log in as first initial plus last name (`jpurdon`) instead. IT is still
+investigating why. `Workbook_Open` handles both:
+
+1. It looks the username up as-is (worksheet cell `AE3`, keyed on `AF3`).
+2. If that returns `N/A`, it converts each active ME/PC `WW_Name` to the login format (first
+   letter after the last `-`, followed by everything before it) and looks for exactly one match.
+   If found, that `WW_Name` is put in `AF3` and the lookup runs again.
+3. If the user still cannot be found, or two names map to the same login (for example
+   `purdon-jos` and `purdon-jim`), a message is shown and no orders are loaded.
+
+Other code that matches on the username (for example `scheduling-tool.bas`, and the developer
+account check in `WW_Tools_Lib.bas`) has not been changed and still only understands the
+`lastname-firstthree` format.
+
 ## Editable email templates
 
 Emails in the production engineering schedule are moving from hardcoded HTML to a
