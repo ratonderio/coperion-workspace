@@ -453,7 +453,9 @@ Sub FindEmailToPerson()
     End If
     
     Dim sap_main_window As GuiMainWindow: Set sap_main_window = session.FindById("wnd[0]")
-    
+    Dim repName As String
+    Dim repEmail As String
+
     OrdStr = Str$(Ord)
 
     On Error GoTo SkipSAP
@@ -497,7 +499,12 @@ Sub FindEmailToPerson()
         
     'Application Engineer
     ProjResponsible = session.FindById("wnd[0]/usr/tabsTAXI_TABSTRIP_HEAD/tabp" & SAP_AddData_Tab_Name & "/ssubSUBSCREEN_BODY:SAPMV45A:4312/sub8309:SAPMV45A:8309/txtZZPJB_NAM").Text
-        
+
+    'Rep (same tab as the Application Engineer). A missing field must not skip the rest of the lookup
+    On Error Resume Next
+    repName = session.FindById("wnd[0]/usr/tabsTAXI_TABSTRIP_HEAD/tabp" & SAP_AddData_Tab_Name & "/ssubSUBSCREEN_BODY:SAPMV45A:4312/sub8309:SAPMV45A:8309/txtZZKFM_NAM").Text
+    On Error GoTo SkipSAP
+
     session.FindById("wnd[0]").SendVKey (15)
         
     'Email To
@@ -532,11 +539,77 @@ Sub FindEmailToPerson()
         End If
     Next AEIndex
 
+    'Rep is copied on anything that goes to the customer
+    repEmail = RepNameToEmail(repName)
+    If Len(repEmail) > 0 Then
+        If InStr(1, OutMail.CC, repEmail, vbTextCompare) = 0 Then OutMail.CC = OutMail.CC & ";" & repEmail
+    End If
+
     Exit Sub
-    
+
 SkipSAP:
 
 End Sub
+
+'Build a rep's email address from the name SAP shows ("First Last" or "Last, First"), assuming the
+'usual first.last@ktron.com format. That is only a guess for some reps, so check the CC line.
+'A name that already contains an "@" is used as is. Returns an empty string if there is no usable name.
+Private Function RepNameToEmail(ByVal repName As String) As String
+    Const REP_EMAIL_DOMAIN As String = "@ktron.com"
+    Dim cleaned As String
+    Dim firstName As String
+    Dim lastName As String
+    Dim parts() As String
+    Dim commaPos As Long
+
+    cleaned = Replace(Replace(repName, vbTab, " "), Chr$(160), " ")
+    Do While InStr(cleaned, "  ") > 0
+        cleaned = Replace(cleaned, "  ", " ")
+    Loop
+    cleaned = Trim$(cleaned)
+    If Len(cleaned) = 0 Then Exit Function
+
+    If InStr(cleaned, "@") > 0 Then
+        RepNameToEmail = cleaned
+        Exit Function
+    End If
+
+    commaPos = InStr(cleaned, ",")
+    If commaPos > 0 Then
+        'Last, First
+        lastName = Trim$(Left$(cleaned, commaPos - 1))
+        parts = Split(Trim$(Mid$(cleaned, commaPos + 1)), " ")
+        firstName = parts(0)
+    Else
+        'First [Middle] Last [Jr]
+        parts = Split(cleaned, " ")
+        If UBound(parts) < 1 Then Exit Function
+        firstName = parts(0)
+        Select Case UCase$(Replace(parts(UBound(parts)), ".", vbNullString))
+            Case "JR", "SR", "II", "III", "IV"
+                If UBound(parts) < 2 Then Exit Function
+                lastName = parts(UBound(parts) - 1)
+            Case Else
+                lastName = parts(UBound(parts))
+        End Select
+    End If
+
+    firstName = LettersAndHyphens(firstName)
+    lastName = LettersAndHyphens(lastName)
+    If Len(firstName) = 0 Or Len(lastName) = 0 Then Exit Function
+
+    RepNameToEmail = LCase$(firstName & "." & lastName) & REP_EMAIL_DOMAIN
+End Function
+
+'Keep only letters and hyphens (drops spaces, periods and apostrophes) for building an email address
+Private Function LettersAndHyphens(ByVal text As String) As String
+    Dim i As Long
+    Dim ch As String
+    For i = 1 To Len(text)
+        ch = Mid$(text, i, 1)
+        If (ch >= "A" And ch <= "Z") Or (ch >= "a" And ch <= "z") Or ch = "-" Then LettersAndHyphens = LettersAndHyphens & ch
+    Next i
+End Function
 
 Sub WeeklyNotes()
     WeeklyNotesWS.Activate

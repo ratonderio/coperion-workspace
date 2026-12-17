@@ -170,6 +170,13 @@ engineering group and copies Brian and the production scheduler on the order. Th
 `Prod_Eng.Scheduler` holds the scheduler's initials, and `LookupSchedulerEmail` maps them to `WW_Email` in
 `WW_Prod_Eng_Names`. If the order has no scheduler (or `N/A`), nobody extra is copied.
 
+Anything that goes to the customer (the approval and certified emails, both built through
+`FindEmailToPerson`) also copies the sales rep. The rep's name comes from the SAP VA03 header,
+"Additional data B" tab, field `ZZKFM_NAM` (next to the Application Engineer field `ZZPJB_NAM`). SAP
+only gives a name, so `RepNameToEmail` builds the address as `firstname.lastname@ktron.com`
+(accepting "First Last" or "Last, First"). That is an assumption that is wrong for some reps, so check
+the CC line before sending. There is no rep email table anywhere to look it up in.
+
 ## `Prod_Eng` data notes and KPI definitions
 
 Everything here was confirmed against the VBA in this repo or stated by the repo owner, except
