@@ -173,6 +173,36 @@ Private Function LookupCustomerName(ByVal orderNo As Long) As String
     con.Close
 End Function
 
+'Email address(es) of the production scheduler on the order, joined by "; " (empty if there is none).
+'Prod_Eng.Scheduler holds the scheduler's initials; WW_Prod_Eng_Names maps initials to an email address.
+'A failed lookup returns an empty string so it can never stop the email from being created.
+Private Function LookupSchedulerEmail(ByVal orderNo As Long) As String
+    Dim con As ADODB.connection
+    Dim rs As ADODB.Recordset
+    Dim result As String
+
+    On Error GoTo CleanUp
+    Set con = New ADODB.connection
+    con.ConnectionString = databaseConnectionString
+    con.Open
+
+    Set rs = con.Execute("SELECT DISTINCT WW_Email FROM WW_Prod_Eng_Names " & _
+                         "WHERE WW_Initials <> 'N/A' AND WW_Initials IN " & _
+                         "(SELECT DISTINCT Scheduler FROM Prod_Eng WHERE Order_Num = " & orderNo & ")")
+    Do While Not rs.EOF
+        If Len(Trim$(rs.Fields(0).Value & vbNullString)) > 0 Then
+            result = result & IIf(Len(result) > 0, "; ", vbNullString) & Trim$(rs.Fields(0).Value)
+        End If
+        rs.MoveNext
+    Loop
+    LookupSchedulerEmail = result
+
+CleanUp:
+    On Error Resume Next
+    rs.Close
+    con.Close
+End Function
+
 Sub SendCertifiedTest()
 
     SendCertifiedEmail "1100102179"
@@ -284,8 +314,9 @@ Sub SendProductionEmail()
     Dim manufacturing_engineering_backup As String: manufacturing_engineering_backup = "carl.johnson@ktron.com"
     Dim manufacturingEngineeringName As String: manufacturingEngineeringName = "Matt"
     Dim manufacturing_engineering_backup_name As String: manufacturing_engineering_backup_name = "Carl"
-    
-    'TODO: This was commented out because the emails only go to Matt now, but that might not be what we want now
+
+    'The release goes to Matt and Carl (To) and is copied to the production scheduler on the order
+    Dim schedulerEmail As String: schedulerEmail = LookupSchedulerEmail(Ord)
 
     Set OutApp = CreateObject("Outlook.Application")
     Set OutMail = OutApp.CreateItem(0)
@@ -301,8 +332,8 @@ Sub SendProductionEmail()
     Dim tokens As Object: Set tokens = NewTokens()
     AddToken tokens, "OrderNumber", CStr(Ord)
     AddToken tokens, "ShipTo", CustName
-    AddToken tokens, "RecipientName", manufacturingEngineeringName
-    
+    AddToken tokens, "RecipientName", manufacturingEngineeringName & " and " & manufacturing_engineering_backup_name
+
     Dim emailSubject As String
     BuildHTML = RenderTemplate(TEMPLATE_PRODUCTION, tokens, emailSubject)
     
@@ -314,8 +345,8 @@ Sub SendProductionEmail()
     On Error Resume Next
     
     With OutMail
-        .To = manufacturingEngineering
-        .CC = "brian.schmoldt@ktron.com"
+        .To = manufacturingEngineering & "; " & manufacturing_engineering_backup
+        .CC = "brian.schmoldt@ktron.com" & IIf(Len(schedulerEmail) > 0, "; " & schedulerEmail, vbNullString)
         .Subject = emailSubject
         .BodyFormat = olFormatHTML
         .HTMLBody = "<html><body>" & BuildHTML & Signature & "</body></html>"

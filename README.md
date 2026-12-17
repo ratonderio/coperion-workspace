@@ -165,6 +165,11 @@ clerks now goes to `orderdashboard2@coperion.com`. It is defined once as
 future change is a one line edit per workbook. Some addresses also come from the `WW_Prod_Eng_Names` SQL table
 (`WW_Email`), which is outside this repo.
 
+The production release email (`SendProductionEmail` in `Emails.bas`) goes to Matt and Carl in the manufacturing
+engineering group and copies Brian and the production scheduler on the order. The scheduler is not read from SAP:
+`Prod_Eng.Scheduler` holds the scheduler's initials, and `LookupSchedulerEmail` maps them to `WW_Email` in
+`WW_Prod_Eng_Names`. If the order has no scheduler (or `N/A`), nobody extra is copied.
+
 ## `Prod_Eng` data notes and KPI definitions
 
 Everything here was confirmed against the VBA in this repo or stated by the repo owner, except
