@@ -25,8 +25,14 @@ The real DocMgmt URL is in `odata.json`.
 | `get_CSRF_nonce` | GET | `/security/csrf` | Unused ("Future use"). Needed only if POST/PUT/DELETE calls are added |
 
 All calls are synchronous `MSXML2.XMLHTTP` GETs and the code sets no auth header.
-How they authenticate (probably the user's Windows/SSO session) is not visible
-in the repo; confirm before changing anything auth-related.
+
+**Auth (verified 2026-12-21):** the server answers 401 with
+`WWW-Authenticate: Basic realm="Windchill"`, so it is plain HTTP Basic (the
+browser popup). An authenticated GET to `/security/csrf` returned 200. The VBA
+sends no credentials itself, so it must be getting them from Windows (cached
+credentials or the user's session); that part is still not visible in the repo.
+Windchill is only reachable from the company network; cloud sessions cannot
+reach it, so live checks have to run on the user's computer.
 
 ## Naming convention the code relies on
 
