@@ -423,29 +423,16 @@ End Function '
 'WINDCHILL METHODS
 '=================================================================
 
-
-'Download customer and production release forms from windchill to WW_User local cache
-'Supply order number and engineer type as either "PC" or "ME"
-'Optionally supply a target directory (with trailing backslash); if omitted the files go to the registry cache
+'Download the customer and production release forms for an order from Windchill.
+'Supply the order number and engineer type as either "PC" or "ME".
+'Optionally supply a target directory (with trailing backslash); if omitted the files go to the registry cache.
+'The folder used is also stored in the global download_directory, which the other download subs rely on.
+'All Windchill work happens in WindchillObject; on a failure its reason is printed to the Immediate window.
 Public Sub download_release_forms(ByVal order_number As String, _
-                                        ByVal eng_type As String, _
-                                        Optional ByRef prod_release_success As Boolean = False, _
-                                        Optional ByRef cust_release_success As Boolean, _
-                                        Optional ByVal target_directory As String = vbNullString)
-    
-    Dim customer_release_filename As String
-    Dim production_release_filename As String
-
-    If (eng_type = "PC") Then
-        customer_release_filename = order_number & "E.xlsm"
-        production_release_filename = order_number & "ER.xlsm"
-    ElseIf (eng_type = "ME") Then
-        customer_release_filename = order_number & "M.xlsm"
-        production_release_filename = order_number & "MR.xlsm"
-    End If
-    
-    Dim http_request_string As String
-    Dim windchill_order As WindchillObject: Set windchill_order = New WindchillObject
+                                  ByVal eng_type As String, _
+                                  Optional ByRef prod_release_success As Boolean = False, _
+                                  Optional ByRef cust_release_success As Boolean = False, _
+                                  Optional ByVal target_directory As String = vbNullString)
 
     If LenB(target_directory) > 0 Then
         download_directory = target_directory
@@ -458,48 +445,16 @@ Public Sub download_release_forms(ByVal order_number As String, _
         End If
     End If
 
-    'Get OID info for the windchill object
+    Dim windchill_order As WindchillObject: Set windchill_order = New WindchillObject
+
+    'The lookup reports one combined result; each download below checks its own document
     windchill_order.get_windchill_data order_number, eng_type
 
-    'Format request string for CUSTOMER RELEASE form
-    http_request_string = windchill_order.URL_WINDCHILL_DOCUMENT_DOWNLOAD & windchill_order.customer_release_OID & "/" & customer_release_filename
-    'Download CUSTOMER RELEASE file from Windchill
-    download_windchill_file http_request_string, customer_release_filename, cust_release_success
-    
-    'Format request string for PRODUCTION RELEASE form
-    http_request_string = windchill_order.URL_WINDCHILL_DOCUMENT_DOWNLOAD & windchill_order.production_release_OID & "/" & production_release_filename
-    'Download PRODUCTION RELEASE file from Windchill
-    download_windchill_file http_request_string, production_release_filename, prod_release_success
-    
-End Sub
+    cust_release_success = windchill_order.download_customer_release(download_directory)
+    If Not cust_release_success Then Debug.Print "Customer release download failed: " & windchill_order.last_error
 
-'TODO: Make sure we're good with what we want these to do and make more generic if needed
-
-Public Sub download_windchill_file(http_request_string As String, fileName As String, ByRef was_successful As Boolean)
-    'HTTP Actions Related
-    Dim http_request As Object: Set http_request = CreateObject("MSXML2.XMLHTTP")
-    Dim http_response_stream As ADODB.Stream: Set http_response_stream = New ADODB.Stream
-    
-    On Error GoTo inError
-    
-    With http_request
-        .Open "GET", http_request_string, False
-        .Send
-    End With
-
-    With http_response_stream
-        .Open
-        .Type = 1
-        .Write http_request.ResponseBody
-        .SaveToFile download_directory & fileName, adSaveCreateOverWrite
-        .Close
-    End With
-    
-    was_successful = True
-    Exit Sub
-
-inError:
-    was_successful = False
+    prod_release_success = windchill_order.download_production_release(download_directory)
+    If Not prod_release_success Then Debug.Print "Production release download failed: " & windchill_order.last_error
 
 End Sub
 

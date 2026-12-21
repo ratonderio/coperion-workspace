@@ -1,60 +1,93 @@
 # How ww-tools uses Windchill
 
-Read this before changing any VBA that talks to Windchill. Facts below were
-checked against `swagger.json` and the code on 2026-12-21.
+Read this before changing any VBA that talks to Windchill. Facts were checked
+against `swagger.json`, the OData metadata, and live calls on 2026-12-21.
 
-## Short answer: it uses the REST API only
+## The code
 
-`ww-tools/production-engineering-schedule/WindchillObject.cls` declares OData
-constants (`M_URL_WINDCHILL_ODATA`, `M_URL_WINDCHILL_DOCMGMT`) but **no code
-calls them**. Every request goes to the REST base `.../Windchill/servlet/rest`
-(see `reference/REST.md`). The "mix" is only a naming one: the REST
-`/search/objects` endpoint takes an OData-style `$filter` string.
+All Windchill access lives in one class:
+`ww-tools/production-engineering-schedule/WindchillObject.cls`. The only other
+code that touches it is `download_release_forms` in `WW_Tools_Lib.bas` (a thin
+wrapper) and `GetFolderUrlByOrderNumber` in `prodeng-order-entry.bas`.
+`Windchill_Tests.bas` has two manual test Subs (read-only, and a round trip that
+changes Windchill after asking).
 
-Known defect: `M_URL_WINDCHILL_DOCMGMT` builds `.../odata//v5/DocMgmt` (double
-slash) because the base already ends in `/`. Harmless today since it is unused.
-The real DocMgmt URL is in `odata.json`.
+It uses **both** Windchill APIs, each for what it can do:
 
-## Calls made
+| API | Used for | Why |
+|---|---|---|
+| REST `/servlet/rest` | name search (`/search/objects`), file download (`/files/downloadDoc`) | simplest way to find an OID by name and fetch a file |
+| OData `/servlet/odata/v7/DocMgmt` and `/v5/PTC` | CSRF token, check out, upload, check in, undo check out | the REST API has no check-out/check-in endpoints |
 
-| VBA | HTTP | Endpoint | Notes |
-|---|---|---|---|
-| `get_OID` (via `get_windchill_data`) | GET | `/search/objects?$filter=name eq '<doc>'&typeId=wt.doc.WTDocument` | `$filter` and `typeId` are both required by the spec. Reads `items(1).id` from the JSON |
-| `SearchObjects` / `GetFolderUrlByOrderNumber` | GET | `/search/objects?$filter=name eq '<order>'&typeId=wt.folder.SubFolder` | Returns first match's `id`, then builds a Windchill UI info-page URL |
-| `WW_Tools_Lib.bas` download | GET | `/files/downloadDoc/{oid}/{filename}` | OID comes from the search above |
-| `get_CSRF_nonce` | GET | `/security/csrf` | Unused ("Future use"). Needed only if POST/PUT/DELETE calls are added |
+(The REST search takes an OData-style `$filter` string; that is not the OData API.)
 
-All calls are synchronous `MSXML2.XMLHTTP` GETs and the code sets no auth header.
+### Public surface of `WindchillObject`
 
-**Auth (verified 2026-12-21):** the server answers 401 with
-`WWW-Authenticate: Basic realm="Windchill"`, so it is plain HTTP Basic (the
-browser popup). An authenticated GET to `/security/csrf` returned 200. The VBA
-sends no credentials itself, so it must be getting them from Windows (cached
-credentials or the user's session); that part is still not visible in the repo.
-Windchill is only reachable from the company network; cloud sessions cannot
-reach it, so live checks have to run on the user's computer.
+Every action returns `True` on success; on `False` read `last_error`.
+
+- `get_windchill_data(order_number, eng_type)`: finds both release documents.
+  Returns True only if both exist; each action below still works when only its own
+  document was found.
+- For each release (`customer` = E/M, `production` = ER/MR):
+  `check_out_<kind>_release([note])`,
+  `download_<kind>_release(target_directory)`,
+  `check_in_<kind>_release([local_file], [keep_checked_out], [note])`,
+  `undo_check_out_<kind>_release()`.
+- `check_in_*` checks the document out first if needed, replaces its file when
+  `local_file` is given, then checks in. `keep_checked_out:=True` saves a new
+  version and keeps it checked out (call it again, or with `False`, to finish).
+- `GetFolderUrlByOrderNumber`, `BuildWindchillInfoPageUrl`, and the properties
+  `order_number`, `customer_release_name`, `production_release_name`,
+  `customer_release_OID`, `production_release_OID`, `last_error`.
+
+State is held per object: the working-copy OID from a check-out lives only in
+the object that did it. If Excel closes mid-checkout, undo the check-out in Windchill.
 
 ## Naming convention the code relies on
 
 For order number `N`: PC engineering customer release `N`+`E`, production release
-`N`+`ER`; ME engineering `N`+`M` and `N`+`MR`. Files downloaded are
-`<name>.xlsm`. Documents are found by `name`, so a missing or renamed document
-returns an empty OID silently (there is a `TODO: Deal with no items found`).
+`N`+`ER`; ME engineering `N`+`M` and `N`+`MR`. Documents are found by `name`
+(the document `number` is a different value). The primary file of each is
+`<name>.xlsm`. Only `.xlsm` is accepted for release forms. Drawings (`.dwg`,
+`wt.epm.EPMDocument`) are not handled by the class yet; use the searches and the
+procedure below as the starting point.
 
-## Things to know before editing
+## Auth and network (verified 2026-12-21)
 
-- `/search/objects` supports `$filter` on `number` or `name`, plus `$select`,
-  `navigationCriteria`, and `queryLimit`. `queryLimit` is not used, so the full
-  match list comes back although only item 1 is read. Nothing in
-  the code guarantees the name is unique (for example across containers), so
-  "first item" is not guaranteed to be the one you want. Without
-  `navigationCriteria` the spec says the latest version is returned.
-- The `$filter` value is not URL-encoded by the VBA. Order numbers are safe;
-  names containing `&`, `#`, `+` or spaces would break the query.
-- `UrlEncodeForOid` only escapes `%`, `:` and space.
-- Callers: `production-engineering-schedule/WW_Tools_Lib.bas` (download of release
-  files) and `production-order-entry/prodeng-order-entry.bas` (folder link).
-  Note the class lives in the schedule tool but is also instantiated from order-entry.
+The server answers 401 with `WWW-Authenticate: Basic realm="Windchill"`: plain
+HTTP Basic (the browser popup). The VBA sends no credentials itself, so it relies
+on whatever `MSXML2.XMLHTTP` (WinINet) supplies: a prompt or cached credentials.
+That behavior is unchanged from before the rewrite. **The write calls
+(check-out etc.) have not been run through the VBA yet**; only the same flow in
+Python was verified live. Windchill is only reachable from the company network;
+cloud sessions cannot reach it.
+
+## What the 2026-12-21 rewrite fixed
+
+- Downloads never checked the HTTP status, so a 401/404 page was saved as
+  `<order>ER.xlsm` and reported "Success", and an empty OID produced the same.
+  Now it needs HTTP 200 and a file that starts with `PK` (a real workbook).
+- Failures returned an empty string with no reason. Now `last_error` says what failed.
+- The DocMgmt URL was `v5` with a double slash; now `v7` (from `odata.json`). Seven unused
+  properties and the unused `get_CSRF_nonce` were removed.
+- Search values are URL-encoded (`url_encode`), and a quote in a name is escaped.
+- An unknown engineer type used to search for an empty name; now it is reported.
+- GETs send no-cache headers: `MSXML2.XMLHTTP` can serve a cached answer, which would
+  return a stale OID after a check-in (every check-in changes the OID).
+- `download_windchill_file` (global `download_directory` plumbing) was removed;
+  `download_release_forms` keeps its signature and still sets `download_directory`
+  because the other `download_*` subs in `WW_Tools_Lib` read it.
+
+## Still true / worth knowing
+
+- The search takes the **first** match and does not set `queryLimit`. Nothing guarantees
+  a name is unique across containers.
+- `check_in_*` with a file removes the working copy's old primary file first (Windchill
+  refuses a second primary). If a later step fails the check-out is undone automatically,
+  so a document is never checked in without its file. `UndoCheckOut` itself has not been
+  tested live.
+- A document that is not plainly "Checked in" (for example checked out by someone else)
+  is refused by `check_out_*` with Windchill's state in the message.
 
 ## Verified live responses (2026-12-21, run from the user's computer)
 
