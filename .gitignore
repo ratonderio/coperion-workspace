@@ -7,3 +7,8 @@
 *.docm
 *.docx
 *.doc
+
+# Login files for curl (machine/login/password lines). Never commit credentials.
+.netrc
+_netrc
+*.netrc
