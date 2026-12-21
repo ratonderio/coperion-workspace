@@ -20,6 +20,7 @@ return" without calling the server.
 
 | Path | What it is |
 |---|---|
+| `rest-api.md` | What is known so far about the older `/servlet/rest` Swagger API |
 | `odata.json` | Service catalog: domain id, name, description, **service root URL and version** |
 | `<Domain>.xml` | Raw OData `$metadata` for each domain. Source of truth, large |
 | `reference/INDEX.md` | One-row-per-domain summary with counts |
@@ -77,12 +78,23 @@ python3 windchill/build_reference.py
 Output is deterministic, so `git diff windchill/reference` shows exactly what
 changed in the API.
 
-## Adding the Swagger / OpenAPI page
+## The second API: Windchill REST endpoints (Swagger)
 
-The interactive page at `/Windchill/netmarkets/jsp/restapi/index.html` is a
-Swagger UI. The server is on the company network, so it is not reachable from
-cloud sessions; it has to be saved from a machine that can reach it. The page
-loads an OpenAPI JSON document; in the browser dev tools (Network tab, filter
-by `json` or `swagger`) reload the page and save that response as
-`windchill/openapi.json`. Commit it next to the XML and a future session can
-condense it the same way as the metadata.
+Windchill exposes two separate APIs, and this folder covers both:
+
+| API | Base URL | Docs here |
+|---|---|---|
+| OData (WRS) | `/Windchill/servlet/odata/<ver>/<Domain>/` | `reference/`, raw `*.xml` |
+| Older REST endpoints (OAS 2.0) | `/Windchill/servlet/rest` | `rest-api.md` |
+
+The Swagger UI at `/Windchill/netmarkets/jsp/restapi/index.html` documents the
+second one only. It is not a view of the OData model. It includes site-specific
+endpoints (for example the `Felco Web Services` tag).
+
+**Status:** only the tag list and four operations were captured, from a saved
+copy of the page (see `rest-api.md`). The full spec is not in the repo yet. The
+page loads it from `https://windchill.fcpm.biz/Windchill/servlet/rest/swagger.json`.
+That host is internal, so cloud sessions cannot fetch it. From a machine on the
+network, open that URL in a browser, save the JSON as `windchill/swagger.json`,
+and commit it. A future session can then condense it the same way as the OData
+metadata.
