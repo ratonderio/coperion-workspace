@@ -1,0 +1,3342 @@
+{
+  "swagger" : "2.0",
+  "info" : {
+    "description" : "Windchill REST endpoint documentation",
+    "title" : "Windchill REST Endpoints"
+  },
+  "host" : "windchill.fcpm.biz:443",
+  "basePath" : "/Windchill/servlet/rest",
+  "tags" : [ {
+    "name" : " Felco Web Services"
+  }, {
+    "name" : "First Stage Content upload"
+  }, {
+    "name" : "CSRF Protection"
+  }, {
+    "name" : "Version to version graph"
+  }, {
+    "name" : "Type Descendants"
+  }, {
+    "name" : "Content Web Service"
+  }, {
+    "name" : "Drawings"
+  }, {
+    "name" : "Files Web Service"
+  }, {
+    "name" : "Information"
+  }, {
+    "name" : "Objects"
+  }, {
+    "name" : "Saved Search"
+  }, {
+    "name" : "Search"
+  }, {
+    "name" : "Structure Navigation"
+  }, {
+    "name" : "TableView"
+  }, {
+    "name" : "Viewables"
+  }, {
+    "name" : "Contexts"
+  }, {
+    "name" : "Folders"
+  }, {
+    "name" : "Utilities"
+  }, {
+    "name" : "Delivery Records"
+  } ],
+  "schemes" : [ "https" ],
+  "paths" : {
+    "/fsi/apps/install" : {
+      "get" : {
+        "tags" : [ " Felco Web Services" ],
+        "summary" : "Used for installation of Felco Extensions/Apps. Assumes the App/Extension folder is already extracted at FELCO_HOME",
+        "description" : "Used for installation of Felco Extensions/Apps. Assumes the App/Extension folder is already extracted at FELCO_HOME",
+        "operationId" : "installApp",
+        "consumes" : [ "application/json" ],
+        "produces" : [ "application/json" ],
+        "parameters" : [ {
+          "name" : "appCode",
+          "in" : "query",
+          "description" : "The FSI unique App Code of the Extension being installed. For example: FSIXXXYYNNN.",
+          "required" : true,
+          "type" : "string"
+        }, {
+          "name" : "rootDirName",
+          "in" : "query",
+          "description" : "The deployment root directory where this app will be installed. For example: \"Felco\". This will lead to creation of the root folder under Windchill root, example, \"D:\\PTC\\Windchill_12.0\\Felco\".",
+          "required" : true,
+          "type" : "string"
+        }, {
+          "name" : "fullInstall",
+          "in" : "query",
+          "description" : "When true, a full installation will be performed, irrespective of whether a failed instance exists.If false, only the failed phases will be reinstalled. <b>Default is True, meaning a full installation will be performed.<\\b>",
+          "required" : false,
+          "type" : "boolean",
+          "default" : true
+        }, {
+          "name" : "restartServer",
+          "in" : "query",
+          "description" : "True if you want the installer to restart the server if running from a client like a Windchill Shell.",
+          "required" : true,
+          "type" : "boolean",
+          "default" : false
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "successful operation",
+            "schema" : {
+              "$ref" : "#/definitions/StandardRESTResponse"
+            }
+          }
+        }
+      }
+    },
+    "/fsi/apps/uninstall" : {
+      "get" : {
+        "tags" : [ " Felco Web Services" ],
+        "summary" : "Used for uninstallation of Felco Windchill Apps.",
+        "description" : "Used for uninstallation of Felco Windchill Apps.",
+        "operationId" : "uninstallApp",
+        "consumes" : [ "application/json" ],
+        "produces" : [ "application/json" ],
+        "parameters" : [ {
+          "name" : "appCode",
+          "in" : "query",
+          "description" : "The FSI unique App Code of the app being uninstalled. For example: FSIXXXYYNNN.",
+          "required" : true,
+          "type" : "string"
+        }, {
+          "name" : "restartServer",
+          "in" : "query",
+          "description" : "If true, the Windchill server will be restarted.",
+          "required" : true,
+          "type" : "boolean",
+          "default" : false
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "successful operation",
+            "schema" : {
+              "$ref" : "#/definitions/StandardRESTResponse"
+            }
+          }
+        }
+      }
+    },
+    "/v1/content/creationFactory" : {
+      "post" : {
+        "tags" : [ "First Stage Content upload" ],
+        "summary" : "Returns Upload descriptor information used for 2nd stage of content upload",
+        "description" : "",
+        "operationId" : "create",
+        "consumes" : [ "application/json" ],
+        "produces" : [ "application/json" ],
+        "parameters" : [ {
+          "in" : "body",
+          "name" : "contentIdCreator",
+          "description" : "ContentIdCreator request JAXB object",
+          "required" : false,
+          "schema" : {
+            "$ref" : "#/definitions/ContentIdCreator"
+          }
+        }, {
+          "name" : "CSRF_NONCE",
+          "in" : "header",
+          "description" : "The CSRF nonce as returned from the CSRF Protection endpoint.",
+          "required" : true,
+          "type" : "string"
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "successful operation",
+            "schema" : {
+              "$ref" : "#/definitions/UploadDescriptor"
+            }
+          },
+          "400" : {
+            "description" : "Bad request if any of the request parameters are wrong"
+          },
+          "412" : {
+            "description" : "If the CSRF nonce is not provided."
+          },
+          "500" : {
+            "description" : "Internal server error"
+          }
+        },
+        "deprecated" : true
+      }
+    },
+    "/v2/content/creationFactory" : {
+      "post" : {
+        "tags" : [ "First Stage Content upload" ],
+        "summary" : "Returns Upload descriptor information used for 2nd stage of content upload",
+        "description" : "",
+        "operationId" : "createV2",
+        "consumes" : [ "application/json" ],
+        "produces" : [ "application/json" ],
+        "parameters" : [ {
+          "in" : "body",
+          "name" : "contentIdCreatorV2",
+          "description" : "ContentIdCreatorV2 request JAXB object",
+          "required" : false,
+          "schema" : {
+            "$ref" : "#/definitions/ContentIdCreatorV2"
+          }
+        }, {
+          "name" : "CSRF_NONCE",
+          "in" : "header",
+          "description" : "The CSRF nonce as returned from the CSRF Protection endpoint.",
+          "required" : true,
+          "type" : "string"
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "successful operation",
+            "schema" : {
+              "$ref" : "#/definitions/UploadDescriptorCollection"
+            }
+          },
+          "400" : {
+            "description" : "Bad request if any of the request parameters are wrong"
+          },
+          "412" : {
+            "description" : "If the CSRF nonce is not provided."
+          },
+          "500" : {
+            "description" : "Internal server error"
+          }
+        }
+      }
+    },
+    "/v1/content/chapteredCreationFactory" : {
+      "post" : {
+        "tags" : [ "First Stage Content upload" ],
+        "summary" : "Returns Upload descriptor information used for 2nd stage of chaptered content upload",
+        "description" : "",
+        "operationId" : "createChaptered",
+        "consumes" : [ "application/json" ],
+        "produces" : [ "application/json" ],
+        "parameters" : [ {
+          "in" : "body",
+          "name" : "chapteredContentIdCreator",
+          "description" : "ChapteredContentIdCreator request JAXB object",
+          "required" : false,
+          "schema" : {
+            "$ref" : "#/definitions/ChapteredContentIdCreator"
+          }
+        }, {
+          "name" : "CSRF_NONCE",
+          "in" : "header",
+          "description" : "The CSRF nonce as returned from the CSRF Protection endpoint.",
+          "required" : true,
+          "type" : "string"
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "successful operation",
+            "schema" : {
+              "$ref" : "#/definitions/ChapteredUploadDescriptorCollection"
+            }
+          },
+          "400" : {
+            "description" : "Bad request if any of the request parameters are wrong"
+          },
+          "412" : {
+            "description" : "If the CSRF nonce is not provided."
+          },
+          "500" : {
+            "description" : "Internal server error"
+          }
+        }
+      }
+    },
+    "/security/csrf" : {
+      "get" : {
+        "tags" : [ "CSRF Protection" ],
+        "summary" : "Get a CSRF nonce key and value.",
+        "description" : "Use this nonce in calls to non-GET REST endpoints in the same session. Use the key as an HTTP header and the value as the header value.",
+        "operationId" : "getNonce",
+        "consumes" : [ "application/json", "application/xml" ],
+        "produces" : [ "application/json", "application/xml" ],
+        "parameters" : [ ],
+        "responses" : {
+          "200" : {
+            "description" : "successful operation",
+            "schema" : {
+              "$ref" : "#/definitions/itemList"
+            }
+          }
+        }
+      }
+    },
+    "/v2vgraph/types/{typeId}/descendants" : {
+      "get" : {
+        "tags" : [ "Type Descendants" ],
+        "summary" : "Returns the type descendents",
+        "description" : "",
+        "operationId" : "getDescendantTypes",
+        "consumes" : [ "application/json", "application/xml" ],
+        "produces" : [ "application/json", "application/xml" ],
+        "parameters" : [ {
+          "name" : "typeId",
+          "in" : "path",
+          "description" : "The identifier of a type. e.g. wt.epm.EPMDocument",
+          "required" : true,
+          "type" : "string"
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "Success response",
+            "schema" : {
+              "$ref" : "#/definitions/TypeInfoList"
+            }
+          },
+          "400" : {
+            "description" : "Bad request if typeId is missing or invalid."
+          },
+          "500" : {
+            "description" : "Internal server error"
+          }
+        }
+      }
+    },
+    "/content/{objectId}/getSecondaryContentForDocument" : {
+      "get" : {
+        "tags" : [ "Content Web Service" ],
+        "summary" : "Fetch the secondary attachments (content) of a Windchill WTDocument instance by specifying the object's OID String.",
+        "description" : "",
+        "operationId" : "getSecondaryContentForDocument",
+        "parameters" : [ {
+          "name" : "objectId",
+          "in" : "path",
+          "description" : "The ID that identifies the WTDocument object whose secondary attachments are to be fetched.",
+          "required" : true,
+          "type" : "string"
+        }, {
+          "name" : "$select",
+          "in" : "query",
+          "description" : "An OData select expression that is a comma-separated list of following supported property names.<ul><li>fileName</li><li>fileSize</li><li>description</li><li>downloadURL</li><li>externalLocation</li><li>urlLocation</li><li>modifiedBy</li><li>lastModified</li><li>Id</li></ul>",
+          "required" : false,
+          "type" : "string"
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "successful operation",
+            "schema" : {
+              "$ref" : "#/definitions/entity"
+            }
+          },
+          "400" : {
+            "description" : "If one of the URL or query parameters is not in the correct format."
+          },
+          "404" : {
+            "description" : "If the specified objects does not exist."
+          },
+          "500" : {
+            "description" : "If an unexpected error occurs."
+          }
+        }
+      }
+    },
+    "/content/designFiles" : {
+      "post" : {
+        "tags" : [ "Content Web Service" ],
+        "summary" : "Return DesignFiles for objects' id list.",
+        "description" : "",
+        "operationId" : "getDesignFiles",
+        "consumes" : [ "application/json" ],
+        "produces" : [ "application/json" ],
+        "parameters" : [ {
+          "in" : "body",
+          "name" : "request",
+          "description" : "Inputs for service: Object Ids list, expand",
+          "required" : false,
+          "schema" : {
+            "$ref" : "#/definitions/ConetentWebServiceReq"
+          }
+        }, {
+          "name" : "CSRF_NONCE",
+          "in" : "header",
+          "description" : "The CSRF nonce as returned from the CSRF Protection endpoint.",
+          "required" : true,
+          "type" : "string"
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "successful operation",
+            "schema" : {
+              "type" : "object",
+              "additionalProperties" : {
+                "type" : "object"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/structure/drawings" : {
+      "get" : {
+        "tags" : [ "Drawings" ],
+        "summary" : "Find CAD drawing representation for the given part or CAD document number, and for the given saved filter.",
+        "description" : "Use parameters to find the CAD drawing by number and saved filter.",
+        "operationId" : "findDrawingByNumber",
+        "consumes" : [ "application/json", "application/xml" ],
+        "produces" : [ "application/json", "application/xml" ],
+        "parameters" : [ {
+          "name" : "$filter",
+          "in" : "query",
+          "description" : "An OData filter criteria in the form of \"&lt;propertyName> eq '&lt;value>' [and ...]\" where &lt;property-name> is either 'number' or 'name'.For example: <pre>$filter=number eq '0000222341' or name eq 'PTC' or startswith(name, 'PTC')</pre>",
+          "required" : false,
+          "type" : "string"
+        }, {
+          "name" : "useParts",
+          "in" : "query",
+          "description" : "A <code>Boolean</code> flag indicating if associated parts have been created for CAD document. If useParts is <code>true</code>, CAD documents have associated parts. If useParts is <code>false</code>, there are no associated parts created for CAD document. If useParts is not specified, the default value is <code>false</code>.",
+          "required" : false,
+          "type" : "boolean"
+        }, {
+          "name" : "navigationCriteria",
+          "in" : "query",
+          "description" : "Windchill OID of the navigation criteria or the navigation criteria name. This is used to choose the version of the identified object. If not specified, then the latest version is chosen.",
+          "required" : false,
+          "type" : "string"
+        }, {
+          "name" : "$select",
+          "in" : "query",
+          "description" : "An OData select expression that is a comma-separated list of property names.",
+          "required" : false,
+          "type" : "string"
+        }, {
+          "name" : "queryLimit",
+          "in" : "query",
+          "description" : "The number of results which the query should return",
+          "required" : false,
+          "type" : "integer",
+          "format" : "int32"
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "successful operation",
+            "schema" : {
+              "$ref" : "#/definitions/entityList"
+            }
+          },
+          "400" : {
+            "description" : "If one of the URL or query parameters is not in the correct format, or if no query parameter is specified."
+          },
+          "404" : {
+            "description" : "If the specified objects does not exist."
+          },
+          "500" : {
+            "description" : "If an unexpected error occurs."
+          }
+        }
+      }
+    },
+    "/structure/drawings/{oid}" : {
+      "get" : {
+        "tags" : [ "Drawings" ],
+        "summary" : "Find CAD drawing representation for the given part or CAD document oid",
+        "description" : "use oid to find part or CAD Document.",
+        "operationId" : "findDrawings",
+        "consumes" : [ "application/json", "application/xml" ],
+        "produces" : [ "application/json", "application/xml" ],
+        "parameters" : [ {
+          "name" : "oid",
+          "in" : "path",
+          "description" : "The Windchill identifier (object or version reference) of the resource whose drawingsto be fetched.",
+          "required" : true,
+          "type" : "string"
+        }, {
+          "name" : "useParts",
+          "in" : "query",
+          "description" : "A <code>Boolean</code> flag indicating if associated parts have been created for CAD document. If useParts is <code>true</code>, CAD documents have associated parts. If useParts is <code>false</code>, there are no associated parts created for CAD document. If useParts is not specified, the default value is <code>false</code>.",
+          "required" : false,
+          "type" : "boolean"
+        }, {
+          "name" : "$select",
+          "in" : "query",
+          "description" : "An OData select expression that is a comma-separated list of property names.",
+          "required" : false,
+          "type" : "string"
+        }, {
+          "name" : "queryLimit",
+          "in" : "query",
+          "description" : "The number of results which the query should return",
+          "required" : false,
+          "type" : "integer",
+          "format" : "int32"
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "successful operation",
+            "schema" : {
+              "$ref" : "#/definitions/entityList"
+            }
+          },
+          "400" : {
+            "description" : "If one of the URL or query parameters is not in the correct format, or if no query parameter is specified."
+          },
+          "404" : {
+            "description" : "If the specified objects does not exist."
+          },
+          "500" : {
+            "description" : "If an unexpected error occurs."
+          }
+        }
+      }
+    },
+    "/files/zipFile/{type}/{filename}" : {
+      "get" : {
+        "tags" : [ "Files Web Service" ],
+        "summary" : "Return Design files as Zip file for list of items.",
+        "description" : "",
+        "operationId" : "downloadCreatedZipFile",
+        "produces" : [ "application/zip" ],
+        "parameters" : [ {
+          "name" : "type",
+          "in" : "path",
+          "description" : "type",
+          "required" : true,
+          "type" : "string"
+        }, {
+          "name" : "filename",
+          "in" : "path",
+          "description" : "filename",
+          "required" : true,
+          "type" : "string"
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "successful operation",
+            "schema" : {
+              "type" : "file"
+            }
+          }
+        }
+      }
+    },
+    "/files/downloadContentWithRedirect/{fileName}" : {
+      "get" : {
+        "tags" : [ "Files Web Service" ],
+        "summary" : "Downloads content by sending back a redirect download URL",
+        "description" : "This Service will return the preferred download URL for the content in the 'location' header of it's response.This pattern should trigger the client to call the redirect URL to downlod the actual content.",
+        "operationId" : "downloadContentWithRedirect",
+        "parameters" : [ {
+          "name" : "contentHolderID",
+          "in" : "query",
+          "description" : "oid of the content holder, for example: OR:wt.doc.WTDocument:123456",
+          "required" : true,
+          "type" : "string"
+        }, {
+          "name" : "applicationDataID",
+          "in" : "query",
+          "description" : "oid of the ApplicationData with information of the specific content, for example: OR:wt.content.ApplicationData:214365",
+          "required" : true,
+          "type" : "string"
+        }, {
+          "name" : "fileName",
+          "in" : "path",
+          "description" : "The file name of the downloaded content.",
+          "required" : true,
+          "type" : "string"
+        } ],
+        "responses" : {
+          "400" : {
+            "description" : "If one of the URL or query parameters is not in the correct format."
+          },
+          "404" : {
+            "description" : "If the specified objects does not exist."
+          },
+          "500" : {
+            "description" : "If an unexpected error occurs."
+          }
+        }
+      }
+    },
+    "/files/zipFile/drawings" : {
+      "post" : {
+        "tags" : [ "Files Web Service" ],
+        "summary" : "Return Drawing files as Zip file for list of items.",
+        "description" : "",
+        "operationId" : "getDrawingsZipFile",
+        "consumes" : [ "application/json" ],
+        "produces" : [ "application/json" ],
+        "parameters" : [ {
+          "in" : "body",
+          "name" : "request",
+          "description" : "Inputs for service: numbers, typeId, requested filename, format preference order",
+          "required" : false,
+          "schema" : {
+            "$ref" : "#/definitions/FilesWebServiceReq"
+          }
+        }, {
+          "name" : "CSRF_NONCE",
+          "in" : "header",
+          "description" : "The CSRF nonce as returned from the CSRF Protection endpoint.",
+          "required" : true,
+          "type" : "string"
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "successful operation",
+            "schema" : {
+              "$ref" : "#/definitions/FilesWebServiceResponse"
+            }
+          }
+        }
+      }
+    },
+    "/files/downloadDoc/{oid}/{filename}" : {
+      "get" : {
+        "tags" : [ "Files Web Service" ],
+        "summary" : "Downloads a document",
+        "description" : "",
+        "operationId" : "downloadDocument",
+        "parameters" : [ {
+          "name" : "oid",
+          "in" : "path",
+          "description" : "oid of the document, for example OR:wt.doc.WTDocument:123456",
+          "required" : true,
+          "type" : "string"
+        }, {
+          "name" : "filename",
+          "in" : "path",
+          "description" : "The filename for the downloaded document. Relevant only when going through the content-proxy",
+          "required" : true,
+          "type" : "string"
+        } ],
+        "responses" : {
+          "default" : {
+            "description" : "successful operation"
+          }
+        }
+      }
+    },
+    "/information/wcinfo" : {
+      "get" : {
+        "tags" : [ "Information" ],
+        "summary" : "Bring Windchill Server Information.",
+        "description" : "",
+        "operationId" : "wcinfo",
+        "consumes" : [ "application/json", "application/xml" ],
+        "produces" : [ "application/json", "application/xml" ],
+        "parameters" : [ ],
+        "responses" : {
+          "200" : {
+            "description" : "successful operation",
+            "schema" : {
+              "type" : "object",
+              "additionalProperties" : {
+                "type" : "object"
+              }
+            }
+          },
+          "400" : {
+            "description" : "If one of the URL or query parameters is not in the correct format."
+          },
+          "404" : {
+            "description" : "If the specified objects does not exist."
+          },
+          "500" : {
+            "description" : "If an unexpected error occurs."
+          }
+        }
+      }
+    },
+    "/objects" : {
+      "get" : {
+        "tags" : [ "Objects" ],
+        "summary" : "Query for objects.",
+        "description" : "Query for objects and fetch their representations. Object web services is intended for non-structured objects only.",
+        "operationId" : "findObjects",
+        "consumes" : [ "application/json" ],
+        "produces" : [ "application/json" ],
+        "parameters" : [ {
+          "name" : "$select",
+          "in" : "query",
+          "description" : "An OData select expression that is a comma-separated list of property names.",
+          "required" : false,
+          "type" : "string"
+        }, {
+          "name" : "typeId",
+          "in" : "query",
+          "description" : "The type on which the query should happen e.g. WCTYPE|wt.doc.WTDocument or wt.doc.WTDocument",
+          "required" : true,
+          "type" : "string"
+        }, {
+          "name" : "$filter",
+          "in" : "query",
+          "description" : "An OData filter criteria in the form of \"&lt;propertyName>&lt;<operator> '&lt;value>' [and | or | not]...\" where &lt;operator> is 'eq' or 'ne' or 'le' or other OData comparison operators. For example, <pre>\"number eq '0000222341' or \nname eq 'PTC' or \nstartswith(name, 'PTC') or \nview eq 'wt.vc.views.View:21281' and \nstate eq 'INWORK' and \niterationIdentifier eq '1' or \nlatestiteration eq '1' and \nversionIdentifier eq 'A'\"</pre>",
+          "required" : false,
+          "type" : "string"
+        }, {
+          "name" : "navigationCriteria",
+          "in" : "query",
+          "description" : "Windchill OID of the navigation criteria or the navigation criteria name or JSON that can be parsed into a navigation criteria. If the searched object is not Iterated then it is not necessary to specify the navigation criteria. If not specified, then the latest version is chosen.",
+          "required" : false,
+          "type" : "string"
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "successful operation",
+            "schema" : {
+              "type" : "array",
+              "items" : {
+                "$ref" : "#/definitions/entity"
+              }
+            }
+          },
+          "400" : {
+            "description" : "If one of the URL or query parameters is not in the correct format."
+          },
+          "404" : {
+            "description" : "If the specified objects does not exist."
+          },
+          "500" : {
+            "description" : "If an unexpected error occurs."
+          }
+        }
+      }
+    },
+    "/objects/lifecyclestates" : {
+      "get" : {
+        "tags" : [ "Objects" ],
+        "summary" : "Query for lifecycle states.",
+        "description" : "List of all available lifecycle states in Windchill.",
+        "operationId" : "findLifecycleStates",
+        "consumes" : [ "application/json" ],
+        "produces" : [ "application/json" ],
+        "parameters" : [ ],
+        "responses" : {
+          "200" : {
+            "description" : "successful operation",
+            "schema" : {
+              "type" : "array",
+              "items" : {
+                "$ref" : "#/definitions/entity"
+              }
+            }
+          },
+          "400" : {
+            "description" : "If one of the URL or query parameters is not in the correct format."
+          },
+          "500" : {
+            "description" : "If an unexpected error occurs."
+          }
+        }
+      }
+    },
+    "/objects/types/{typeId}/attributes" : {
+      "get" : {
+        "tags" : [ "Objects" ],
+        "summary" : "Query for displayable attributes’ id, data type and localized label.",
+        "description" : "List of all displayable attributes’ id, data type and localized label for ‘typeId’ in Windchill.",
+        "operationId" : "getDisplayableAttributesForType",
+        "consumes" : [ "application/json" ],
+        "produces" : [ "application/json" ],
+        "parameters" : [ {
+          "name" : "typeId",
+          "in" : "path",
+          "description" : "type name on which the query should happen e.g. wt.part.WTPart or wt.epm.EPMDocument",
+          "required" : true,
+          "type" : "string"
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "successful operation",
+            "schema" : {
+              "type" : "array",
+              "items" : {
+                "$ref" : "#/definitions/entity"
+              }
+            }
+          },
+          "400" : {
+            "description" : "If one of the URL or query parameters is not in the correct format."
+          },
+          "500" : {
+            "description" : "If an unexpected error occurs."
+          }
+        }
+      }
+    },
+    "/objects/{objectId}" : {
+      "get" : {
+        "tags" : [ "Objects" ],
+        "summary" : "Fetch the representation of an object by specifying the object's OID String.",
+        "description" : "",
+        "operationId" : "getObjectById",
+        "consumes" : [ "application/json" ],
+        "produces" : [ "application/json" ],
+        "parameters" : [ {
+          "name" : "objectId",
+          "in" : "path",
+          "description" : "The ID that identifies the object whose representation is fetched.",
+          "required" : true,
+          "type" : "string"
+        }, {
+          "name" : "$select",
+          "in" : "query",
+          "description" : "An OData select expression that is a comma-separated list of property names.",
+          "required" : false,
+          "type" : "string"
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "successful operation",
+            "schema" : {
+              "$ref" : "#/definitions/entity"
+            }
+          },
+          "400" : {
+            "description" : "If one of the URL or query parameters is not in the correct format."
+          },
+          "404" : {
+            "description" : "If the specified objects does not exist."
+          },
+          "500" : {
+            "description" : "If an unexpected error occurs."
+          }
+        }
+      }
+    },
+    "/search/saved-searches" : {
+      "get" : {
+        "tags" : [ "Saved Search" ],
+        "summary" : "Fetch Saved Searches that match the specified filter criteria.",
+        "description" : "If the $filter query parameter is not specified then all Saved Searches are fetched.",
+        "operationId" : "findSavedSearch",
+        "consumes" : [ "application/json", "application/xml" ],
+        "produces" : [ "application/json", "application/xml" ],
+        "parameters" : [ {
+          "name" : "$select",
+          "in" : "query",
+          "description" : "An OData select expression that is a simple comma-separated list of property names of the Saved Search.",
+          "required" : false,
+          "type" : "string"
+        }, {
+          "name" : "$filter",
+          "in" : "query",
+          "description" : "An OData filter criteria that specifies the criteria of the Saved Searches to fetch. The OData expression supports the following properties: <ul> <li>creator -- The userId of the user that created the Saved Search</li> <li>name -- The name of the Saved Search</li> <li>scope -- The global scope. If a Saved Search is not global, then the scope is null.</li> </ul> The OData expression supports simple AND, OR and NOT logic with grouping with parentheses. For example: <pre>$filter=name eq 'savedSearchName' OR scope ne null</pre>",
+          "required" : false,
+          "type" : "string"
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "successful operation",
+            "schema" : {
+              "$ref" : "#/definitions/entityList"
+            }
+          },
+          "400" : {
+            "description" : "If one of the URL or query parameters is not in the correct format."
+          },
+          "404" : {
+            "description" : "If the specified objects does not exist."
+          },
+          "500" : {
+            "description" : "If an unexpected error occurs."
+          }
+        }
+      }
+    },
+    "/search/saved-searches/{oid}" : {
+      "get" : {
+        "tags" : [ "Saved Search" ],
+        "summary" : "Fetch a Saved Search via its Object ID.",
+        "description" : "",
+        "operationId" : "getSavedSearch",
+        "consumes" : [ "application/json", "application/xml" ],
+        "produces" : [ "application/json", "application/xml" ],
+        "parameters" : [ {
+          "name" : "oid",
+          "in" : "path",
+          "description" : "The Object ID of the Saved Search.",
+          "required" : true,
+          "type" : "string"
+        }, {
+          "name" : "$select",
+          "in" : "query",
+          "description" : "An OData select expression that is a simple comma-separated list of property of the Saved Search.",
+          "required" : false,
+          "type" : "string"
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "successful operation",
+            "schema" : {
+              "$ref" : "#/definitions/entity"
+            }
+          },
+          "400" : {
+            "description" : "If one of the URL or query parameters is not in the correct format."
+          },
+          "404" : {
+            "description" : "If the specified objects does not exist."
+          },
+          "500" : {
+            "description" : "If an unexpected error occurs."
+          }
+        }
+      }
+    },
+    "/search/saved-searches/{oid}/results" : {
+      "post" : {
+        "tags" : [ "Saved Search" ],
+        "summary" : "Execute a Saved Search and fetch the search results.",
+        "description" : "",
+        "operationId" : "executeSavedSearch",
+        "consumes" : [ "application/json", "application/xml" ],
+        "produces" : [ "application/json", "application/xml" ],
+        "parameters" : [ {
+          "name" : "oid",
+          "in" : "path",
+          "description" : "The Object ID of the Saved Search.",
+          "required" : true,
+          "type" : "string"
+        }, {
+          "name" : "$select",
+          "in" : "query",
+          "description" : "An OData select expression that is a simple comma-separated list of properties of the search results.",
+          "required" : false,
+          "type" : "string"
+        }, {
+          "in" : "body",
+          "name" : "arguments",
+          "description" : "The search arguments.",
+          "required" : false,
+          "schema" : {
+            "$ref" : "#/definitions/searchArguments"
+          }
+        }, {
+          "name" : "CSRF_NONCE",
+          "in" : "header",
+          "description" : "The CSRF nonce as returned from the CSRF Protection endpoint.",
+          "required" : true,
+          "type" : "string"
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "successful operation",
+            "schema" : {
+              "$ref" : "#/definitions/entityList"
+            }
+          },
+          "400" : {
+            "description" : "If one of the URL or query parameters is not in the correct format."
+          },
+          "404" : {
+            "description" : "If the specified objects does not exist."
+          },
+          "412" : {
+            "description" : "If the CSRF nonce is not provided."
+          },
+          "500" : {
+            "description" : "If an unexpected error occurs."
+          }
+        }
+      }
+    },
+    "/search/objects" : {
+      "get" : {
+        "tags" : [ "Search" ],
+        "summary" : "Fetch the representation of an object version.<br>",
+        "description" : "Use parameters to find the object by number (or name) and type and choose the object version.<br>You can search on differents types. For example: Parts, Documents, and CAD documents.<br>You can use queries inside the filter parameter with substringof(parameter,'value'),<br>startswith(parameter,'value'), endswith(parameter,'value'), eq, ne, gt, lt.<br>For each of those parameters below is described which type of query it works on.<br>You can search using those parameters: <br>-number: substringof, endswith, startswith, eq, ne.<br>-name: substringof, endswith, startswith, eq, ne.<br>-creatorName: eq, ne<br>-modifierName: eq, ne<br>-thePersistInfo.modifyStamp: lt, gt<br>-thePersistInfo.createStamp: lt, gt<br>The two attributes above should have some date e.g thePersistInfo.modifyStamp gt '2018-01-24' <br>gt: includes the specified date and above dates. <br>lt: Does not include the specified date and include the dates that are below.<br>-folder.name: eq, ne",
+        "operationId" : "searchObjects",
+        "consumes" : [ "application/json", "application/xml" ],
+        "produces" : [ "application/json", "application/xml" ],
+        "parameters" : [ {
+          "name" : "$filter",
+          "in" : "query",
+          "description" : "An OData filter criteria in the form of  \n \"&lt;propertyName> eq '&lt;value>' [and ...]\" where &lt;property-name> is either 'number' or 'name'.For example: <pre>$filter=substringof(number,'0000222341') or \nstartswith(name,'PTC') or \nendswith(name, 'PTC') or \nview eq 'wt.vc.views.View:21281' and \nstate eq 'INWORK' and \niterationIdentifier eq '1' and \nversionIdentifier eq 'A' or \nfolder.name eq 'Configurable Parts' and \ncreatorName eq 'wcadmin' and \nmodifierName eq 'demo' and \nthePersistInfo.modifyStamp gt '2018-01-24' and \nthePersistInfo.modifyStamp lt '2018-01-29'</pre>",
+          "required" : true,
+          "type" : "string"
+        }, {
+          "name" : "navigationCriteria",
+          "in" : "query",
+          "description" : "Windchill OID of the navigation criteria or the navigation criteria name. This is used to choose the version of the identified object. If not specified, then the latest version is chosen.",
+          "required" : false,
+          "type" : "string"
+        }, {
+          "name" : "$select",
+          "in" : "query",
+          "description" : "An OData select expression that is a comma-separated list of property names.",
+          "required" : false,
+          "type" : "string"
+        }, {
+          "name" : "typeId",
+          "in" : "query",
+          "description" : "The type on which the query should happen, must be instance of Iterated class e.g. WCTYPE|wt.doc.WTDocument or wt.doc.WTDocument.Supports only one type at a time.",
+          "required" : true,
+          "type" : "string"
+        }, {
+          "name" : "queryLimit",
+          "in" : "query",
+          "description" : "The number of results which the query should return",
+          "required" : false,
+          "type" : "integer",
+          "format" : "int32"
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "If the query was correctly executed."
+          },
+          "400" : {
+            "description" : "If one of the URL or query parameters is not in the correct format."
+          },
+          "404" : {
+            "description" : "If the rest api cannot be found."
+          },
+          "500" : {
+            "description" : "If an unexpected error occurs."
+          }
+        }
+      }
+    },
+    "/structure/objects/{objectId}/descendants" : {
+      "get" : {
+        "tags" : [ "Structure Navigation" ],
+        "summary" : "Get an object's descendants resource to any number of levels.",
+        "description" : "The descendants are the children objects that the resource object requires. So then, an object's descendants, when navigated recursively, form a tree structure. Each descendant has an array of paths and each path has a treeId and parentId as a way to define the tree structure.",
+        "operationId" : "getDescendants",
+        "consumes" : [ "application/json", "application/xml" ],
+        "produces" : [ "application/json", "application/xml" ],
+        "parameters" : [ {
+          "name" : "objectId",
+          "in" : "path",
+          "description" : "The ID that identifies the object whose descendants resource is fetched. For example, as may have been fetched using the 'structure/objects' endpoint or another endpoint.",
+          "required" : true,
+          "type" : "string"
+        }, {
+          "name" : "navigationCriteria",
+          "in" : "query",
+          "description" : "Windchill OID of the navigation criteria or the navigation criteria name or JSON string. The JSON string can be of the form {hostName=\"121.56.67.10\", sessionId=\"17673\", ecid=\"E7195867\"} where ecid is the navigation criteria cache id to be used  OR {    configSpecs:[{        \"type\":\"wt.part.WTPartConfigSpec\",        \"configType\":\"standard\",        \"view\":{\"oid\":\"wt.vc.views.View:82238\",\"label\":\"TestView\"},        \"lifeCycleState\":{\"oid\":\"INWORK\",\"label\":\"In Work\"},        \"workingIncluded\":true    }] }This is used to choose the version of the descendant objects. If not specified, then the latest versions of descendants are chosen.",
+          "required" : false,
+          "type" : "string"
+        }, {
+          "name" : "navigationSessionId",
+          "in" : "query",
+          "description" : "Specify the 'navigationSessionId' attribute returned on prior uses of this endpoint. Doing so maintains continuity when this endpoint is used to fetch children, and then again to fetch grandchildren.",
+          "required" : false,
+          "type" : "string"
+        }, {
+          "name" : "$select",
+          "in" : "query",
+          "description" : "An OData select expression that is a comma-separated list of property names.",
+          "required" : false,
+          "type" : "string"
+        }, {
+          "name" : "$expand",
+          "in" : "query",
+          "description" : "OData expand expression that is a comma-separated list of expansions where 'occurrences' will fetch part occurrences.",
+          "required" : false,
+          "type" : "string"
+        }, {
+          "name" : "$filter",
+          "in" : "query",
+          "description" : "An OData filter criteria in the form of <pre>path eq '&lt;tree-id>' or \npathWithSiblings eq '&lt;tree-id>'</pre> Where &lt;tree-id> is the treeId of the descendant to fetch. With the 'path' filter only descendants on the path from the root to the specified descendant are fetched. With the pathWithSiblings filter all siblings of each descendant on the path are also fetched.",
+          "required" : false,
+          "type" : "string"
+        }, {
+          "name" : "inline",
+          "in" : "query",
+          "description" : "If specified as \"inline=true\" then references are full entity representations rather than an OID string. Typically, leave this unspecified and accept the default behavior.",
+          "required" : false,
+          "type" : "boolean",
+          "default" : false
+        }, {
+          "name" : "levels",
+          "in" : "query",
+          "description" : "The number of levels of descendants to fetch, or a sufficiently large number to fetch all levels. Ignored if '$filter' query parameter is given.",
+          "required" : false,
+          "type" : "integer",
+          "default" : 1,
+          "format" : "int32"
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "successful operation",
+            "schema" : {
+              "$ref" : "#/definitions/descendantList"
+            }
+          },
+          "400" : {
+            "description" : "If one of the URL or query parameters is not in the correct format."
+          },
+          "404" : {
+            "description" : "If the specified objects does not exist."
+          },
+          "500" : {
+            "description" : "If an unexpected error occurs."
+          }
+        }
+      }
+    },
+    "/structure/objects" : {
+      "get" : {
+        "tags" : [ "Structure Navigation" ],
+        "summary" : "DEPRECATED - Fetch the representation of an object version.",
+        "description" : "DEPRECATED - The preferred way of searching objects is via the /search/objects method. <br /><br /> Use parameters to find the object by number (or name) and type and choose the object version.",
+        "operationId" : "findObjects_1",
+        "consumes" : [ "application/json", "application/xml" ],
+        "produces" : [ "application/json", "application/xml" ],
+        "parameters" : [ {
+          "name" : "$filter",
+          "in" : "query",
+          "description" : "An OData filter criteria in the form of \"&lt;propertyName> eq '&lt;value>' [and ...]\" where &lt;property-name> is either 'number' or 'name'.For example: <pre>$filter=number eq '0000222341' or \nname eq 'PTC' or \nstartswith(name, 'PTC') or \nview eq 'wt.vc.views.View:21281' and \nstate eq 'INWORK' and \niterationIdentifier eq '1' and \nversionIdentifier eq 'A'</pre>",
+          "required" : true,
+          "type" : "string"
+        }, {
+          "name" : "navigationCriteria",
+          "in" : "query",
+          "description" : "Windchill OID of the navigation criteria or the navigation criteria name. This is used to choose the version of the identified object. If not specified, then the latest version is chosen.",
+          "required" : false,
+          "type" : "string"
+        }, {
+          "name" : "$select",
+          "in" : "query",
+          "description" : "An OData select expression that is a comma-separated list of property names.",
+          "required" : false,
+          "type" : "string"
+        }, {
+          "name" : "typeId",
+          "in" : "query",
+          "description" : "The type on which the query should happen, must be instance of Iterated class e.g. WCTYPE|wt.doc.WTDocument or wt.doc.WTDocument.Supports only one type at a time.",
+          "required" : true,
+          "type" : "string"
+        }, {
+          "name" : "queryLimit",
+          "in" : "query",
+          "description" : "The number of results which the query should return",
+          "required" : false,
+          "type" : "integer",
+          "format" : "int32"
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "successful operation",
+            "schema" : {
+              "$ref" : "#/definitions/entityList"
+            }
+          },
+          "400" : {
+            "description" : "If one of the URL or query parameters is not in the correct format."
+          },
+          "404" : {
+            "description" : "If the specified objects does not exist."
+          },
+          "500" : {
+            "description" : "If an unexpected error occurs."
+          }
+        },
+        "deprecated" : true
+      }
+    },
+    "/structure/objects/{objectId}/ancestors" : {
+      "get" : {
+        "tags" : [ "Structure Navigation" ],
+        "summary" : "Get an object's ancestors resource to any number of levels.",
+        "description" : "The ancestors are the parent objects that use the resource object. So then, an object's ancestors, when navigated recursively, form a where-used tree. Each ancestor has an array of paths and each path has a treeId and parentId as a way to define the tree structure.",
+        "operationId" : "getAncestors",
+        "consumes" : [ "application/json", "application/xml" ],
+        "produces" : [ "application/json", "application/xml" ],
+        "parameters" : [ {
+          "name" : "objectId",
+          "in" : "path",
+          "description" : "The ID that identifies the object whose ancestors resource is fetched. For example, as may have been fetched using the '/structure/objects' endpoint or another endpoint.",
+          "required" : true,
+          "type" : "string"
+        }, {
+          "name" : "navigationCriteria",
+          "in" : "query",
+          "description" : "Windchill OID of the navigation criteria or the navigation criteria name  or JSON string. The JSON string can be of the form {hostName=\"121.56.67.10\", sessionId=\"17673\", ecid=\"E7195867\"} where ecid is the navigation criteria cache id to be used  OR {    configSpecs:[{        \"type\":\"wt.part.WTPartConfigSpec\",        \"configType\":\"standard\",        \"view\":{\"oid\":\"wt.vc.views.View:82238\",\"label\":\"TestView\"},        \"lifeCycleState\":{\"oid\":\"INWORK\",\"label\":\"In Work\"},        \"workingIncluded\":true    }] } This is used to choose the version of the ancestor objects. If not specified, then the latest versions of ancestors are chosen.",
+          "required" : false,
+          "type" : "string"
+        }, {
+          "name" : "navigationSessionId",
+          "in" : "query",
+          "description" : "Specify the 'navigationSessionId' attribute returned on prior uses of this endpoint. Doing so maintains continuity when this endpoint is used to fetch parents, and then again to fetch grandparents.",
+          "required" : false,
+          "type" : "string"
+        }, {
+          "name" : "$select",
+          "in" : "query",
+          "description" : "An OData select expression that is a comma-separated list of property names.",
+          "required" : false,
+          "type" : "string"
+        }, {
+          "name" : "$filter",
+          "in" : "query",
+          "description" : "An OData filter criteria in the form of \"path eq '&lt;tree-id>'\". Where &lt;tree-id> is the treeId of the ancestor to fetch. Only ancestors on the path from the root to the specified ancestor are fetched.",
+          "required" : false,
+          "type" : "string"
+        }, {
+          "name" : "inline",
+          "in" : "query",
+          "description" : "If specified as \"inline=true\" then references are full entity representations rather than an OID string. Typically, leave this unspecified and accept the default behavior.",
+          "required" : false,
+          "type" : "boolean",
+          "default" : false
+        }, {
+          "name" : "levels",
+          "in" : "query",
+          "description" : "The number of levels of ancestors to fetch, or a sufficiently large number to fetch all levels. Ignored if $filter is given.",
+          "required" : false,
+          "type" : "integer",
+          "default" : 1,
+          "format" : "int32"
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "successful operation",
+            "schema" : {
+              "$ref" : "#/definitions/descendantList"
+            }
+          },
+          "400" : {
+            "description" : "If one of the URL or query parameters is not in the correct format."
+          },
+          "404" : {
+            "description" : "If the specified objects does not exist."
+          },
+          "500" : {
+            "description" : "If an unexpected error occurs."
+          }
+        }
+      }
+    },
+    "/structure/objects/{objectId}/ancestorSummaries" : {
+      "get" : {
+        "tags" : [ "Structure Navigation" ],
+        "summary" : "Get resources that summarize how the given resource is used by an ancestor resource.",
+        "description" : "Each ancestor summary resource summarizes the usage of the given resource by an ancestor.",
+        "operationId" : "getAncestorSummaries",
+        "consumes" : [ "application/json", "application/xml" ],
+        "produces" : [ "application/json", "application/xml" ],
+        "parameters" : [ {
+          "name" : "objectId",
+          "in" : "path",
+          "description" : "The ID that identifies the resource whose ancestor summaries are fetched.",
+          "required" : true,
+          "type" : "string"
+        }, {
+          "name" : "navigationCriteria",
+          "in" : "query",
+          "description" : "Windchill OID of the navigation criteria or the navigation criteria name or a JSON representation of the navigation criteria. Used to choose the object version when navigating the ancestor structure. If not specified, then the latest versions are chosen.",
+          "required" : false,
+          "type" : "string"
+        }, {
+          "name" : "navigationSessionId",
+          "in" : "query",
+          "description" : "Specify the 'navigationSessionId' attribute returned from other endpoints. Doing so maintains continuity when this endpoint repeatedly or along with other endpoints.",
+          "required" : false,
+          "type" : "string"
+        }, {
+          "name" : "$select",
+          "in" : "query",
+          "description" : "An OData select expression that is a comma-separated list of property names.",
+          "required" : false,
+          "type" : "string"
+        }, {
+          "name" : "criteria",
+          "in" : "query",
+          "description" : "A JSON string that is the criteria used to identify the ancestor objects for which summary information is fetched. For example, { \"endItem\" : true, \"leafRoot\": true } will fetch summaries on ancestors that are end items or root objects.The JSON can contain any combination of the following properties:<ul><li>leafRoot : boolean -- If true, then ancestor summaries are fetched for ancestors that are root objects. Example: { \"leafRoot\": true }</li><li>endItem : boolean -- If true, then ancestor summaries are fetched for ancestors that are end-item objects. Example: { \"endItem\" : true }</li><li>levels : int -- Specifies that ancestor summaries are fetched for ancestors that are this number of levels away. Example: { \"levels\" : 3 }</li><li>typeId : String -- Specifies that ancestor summaries are fetched for ancestors of this type. Example: { \"typeId\" : \"WCTYPE|wt.part.WTPart|com.mycompany.MySoftType\" }</li><li>attributeExpression : String -- An expression in the form of '&lt;name> eq &lt;value>' that specifies that ancestor summaries are fetched for ancestors where the expression evaluates to true. Example: { \"attributeExpression\" : \"number eq 'an_ancestor_part_number'\" }</li></ul>",
+          "required" : false,
+          "type" : "string",
+          "default" : "{ \"levels\" : 1 }"
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "successful operation",
+            "schema" : {
+              "type" : "array",
+              "items" : {
+                "$ref" : "#/definitions/structureUsageSummary"
+              }
+            }
+          },
+          "400" : {
+            "description" : "If one of the URL or query parameters is not in the correct format."
+          },
+          "404" : {
+            "description" : "If the specified objects does not exist."
+          },
+          "500" : {
+            "description" : "If an unexpected error occurs."
+          }
+        }
+      }
+    },
+    "/structure/objects/{objectId}/descendantSummaries" : {
+      "get" : {
+        "tags" : [ "Structure Navigation" ],
+        "summary" : "Get resources that summarize how the given resource uses a descendant resource.",
+        "description" : "Each descendant summary resource summarizes how the given resource uses the the descendant resource.",
+        "operationId" : "getDescendantSummaries",
+        "consumes" : [ "application/json", "application/xml" ],
+        "produces" : [ "application/json", "application/xml" ],
+        "parameters" : [ {
+          "name" : "objectId",
+          "in" : "path",
+          "description" : "The ID that identifies the resource whose descendant summaries are fetched.",
+          "required" : true,
+          "type" : "string"
+        }, {
+          "name" : "navigationCriteria",
+          "in" : "query",
+          "description" : "Windchill OID of the navigation criteria or the navigation criteria name or a JSON representation of the navigation criteria. Used to choose the object version when navigating the descendant structure. If not specified, then the latest versions are chosen.",
+          "required" : false,
+          "type" : "string"
+        }, {
+          "name" : "navigationSessionId",
+          "in" : "query",
+          "description" : "Specify the 'navigationSessionId' attribute returned from other endpoints. Doing so maintains continuity when this endpoint repeatedly or along with other endpoints.",
+          "required" : false,
+          "type" : "string"
+        }, {
+          "name" : "$select",
+          "in" : "query",
+          "description" : "An OData select expression that is a comma-separated list of property names.",
+          "required" : false,
+          "type" : "string"
+        }, {
+          "name" : "criteria",
+          "in" : "query",
+          "description" : "A JSON string that is the criteria used to identify the descendant objects for which summary information is fetched. For example, { \"endItem\" : true, \"leafRoot\": true } will fetch summaries on descendant that are end items or leaf objects.The JSON can contain any combination of the following properties:<ul><li>leafRoot : boolean -- If true, then descendant summaries are fetched for descendants that are leaf objects. Example: { \"leafRoot\": true }</li><li>endItem : boolean -- If true, then descendant summaries are fetched for descendants that are end-item objects. Example: { \"endItem\" : true }</li><li>levels : int -- Specifies that descendant summaries are fetched for descendants that are this number of levels away. Example: { \"levels\" : 3 }</li><li>typeId : String -- Specifies that descendant summaries are fetched for descendants of this type. Example: { \"typeId\" : \"WCTYPE|wt.part.WTPart|com.MyCompany.MyPartType\" }</li><li>attributeExpression : String -- An expression in the form of '&lt;name> eq &lt;value>' that specifies that descendant summaries are fetched for descendants where the expression evaluates to true. Example: { \"attributeExpression\" : \"number eq 'a_descendant_part_number'\" }</li></ul>",
+          "required" : false,
+          "type" : "string",
+          "default" : "{ \"levels\" : 1 }"
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "successful operation",
+            "schema" : {
+              "type" : "array",
+              "items" : {
+                "$ref" : "#/definitions/structureUsageSummary"
+              }
+            }
+          },
+          "400" : {
+            "description" : "If one of the URL or query parameters is not in the correct format."
+          },
+          "404" : {
+            "description" : "If the specified objects does not exist."
+          },
+          "500" : {
+            "description" : "If an unexpected error occurs."
+          }
+        }
+      }
+    },
+    "/structure/objects/{objectId}/getDescendantsForPartsList" : {
+      "get" : {
+        "tags" : [ "Structure Navigation" ],
+        "summary" : "Get an object's descendants resource to any number of levels.Attributes will be returned only for the \"Leaves\", meaning Descendants with no children.",
+        "description" : "The descendants are the children objects that the resource object requires. So then, an object's descendants, when navigated recursively, form a tree structure. Each descendant has an array of paths and each path has a treeId and parentId as a way to define the tree structure.",
+        "operationId" : "getDescendantsForPartsList",
+        "consumes" : [ "application/json", "application/xml" ],
+        "produces" : [ "application/json", "application/xml" ],
+        "parameters" : [ {
+          "name" : "objectId",
+          "in" : "path",
+          "description" : "The ID that identifies the object whose descendants resource is fetched. For example, as may have been fetched using the 'structure/objects' endpoint or another endpoint.",
+          "required" : true,
+          "type" : "string"
+        }, {
+          "name" : "navigationCriteria",
+          "in" : "query",
+          "description" : "Windchill OID of the navigation criteria or the navigation criteria name or JSON string. The JSON string can be of the form {hostName=\"121.56.67.10\", sessionId=\"17673\", ecid=\"E7195867\"} where ecid is the navigation criteria cache id to be used  OR {    configSpecs:[{        \"type\":\"wt.part.WTPartConfigSpec\",        \"configType\":\"standard\",        \"view\":{\"oid\":\"wt.vc.views.View:82238\",\"label\":\"TestView\"},        \"lifeCycleState\":{\"oid\":\"INWORK\",\"label\":\"In Work\"},        \"workingIncluded\":true    }] }This is used to choose the version of the descendant objects. If not specified, then the latest versions of descendants are chosen.",
+          "required" : false,
+          "type" : "string"
+        }, {
+          "name" : "navigationSessionId",
+          "in" : "query",
+          "description" : "Specify the 'navigationSessionId' attribute returned on prior uses of this endpoint. Doing so maintains continuity when this endpoint is used to fetch children, and then again to fetch grandchildren.",
+          "required" : false,
+          "type" : "string"
+        }, {
+          "name" : "$select",
+          "in" : "query",
+          "description" : "An OData select expression that is a comma-separated list of property names.",
+          "required" : false,
+          "type" : "string"
+        }, {
+          "name" : "$expand",
+          "in" : "query",
+          "description" : "OData expand expression that is a comma-separated list of expansions where 'occurrences' will fetch part occurrences.",
+          "required" : false,
+          "type" : "string"
+        }, {
+          "name" : "$filter",
+          "in" : "query",
+          "description" : "An OData filter criteria in the form of <pre>path eq '&lt;tree-id>'</pre>. Where &lt;tree-id> is the treeId of the descendant to fetch. Only descendants on the path from the root to the specified descendant are fetched.",
+          "required" : false,
+          "type" : "string"
+        }, {
+          "name" : "inline",
+          "in" : "query",
+          "description" : "If specified as \"inline=true\" then references are full entity representations rather than an OID string. Typically, leave this unspecified and accept the default behavior.",
+          "required" : false,
+          "type" : "boolean",
+          "default" : false
+        }, {
+          "name" : "levels",
+          "in" : "query",
+          "description" : "The number of levels of descendants to fetch, or a sufficiently large number to fetch all levels. Ignored if '$filter' query parameter is given.",
+          "required" : false,
+          "type" : "integer",
+          "default" : 1,
+          "format" : "int32"
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "successful operation",
+            "schema" : {
+              "$ref" : "#/definitions/descendantList"
+            }
+          },
+          "400" : {
+            "description" : "If one of the URL or query parameters is not in the correct format."
+          },
+          "404" : {
+            "description" : "If the specified objects does not exist."
+          },
+          "500" : {
+            "description" : "If an unexpected error occurs."
+          }
+        }
+      }
+    },
+    "/structure/objects/{objectId}/designfiles" : {
+      "get" : {
+        "tags" : [ "Structure Navigation" ],
+        "summary" : "Get a list of the object's design files' metadata.",
+        "description" : "The relationships between the object and the design files are: (1) attachment; (2) representation; (3) described by documents;(4) reference documents.",
+        "operationId" : "getDesignFiles_1",
+        "consumes" : [ "application/json", "application/xml" ],
+        "produces" : [ "application/json", "application/xml" ],
+        "parameters" : [ {
+          "name" : "objectId",
+          "in" : "path",
+          "description" : "The ID that identifies the object whose design files' metadata list is fetched.",
+          "required" : true,
+          "type" : "string"
+        }, {
+          "name" : "$expand",
+          "in" : "query",
+          "description" : "OData expand expression that is a comma-separated list of expansions.",
+          "required" : false,
+          "type" : "string"
+        }, {
+          "name" : "respondWithZip",
+          "in" : "query",
+          "description" : "boolean indicating if an archive of the designFiles gets returned.",
+          "required" : false,
+          "type" : "boolean",
+          "default" : false
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "successful operation",
+            "schema" : {
+              "$ref" : "#/definitions/designFileMetadataList"
+            }
+          },
+          "400" : {
+            "description" : "If one of the URL or query parameters is not in the correct format."
+          },
+          "404" : {
+            "description" : "If the specified objects does not exist."
+          },
+          "500" : {
+            "description" : "If an unexpected error occurs."
+          }
+        }
+      }
+    },
+    "/structure/objects/{objectId}" : {
+      "get" : {
+        "tags" : [ "Structure Navigation" ],
+        "summary" : "Fetch the representation of an object by specifying the Windchill object's OID String.",
+        "description" : "",
+        "operationId" : "getObjectById_1",
+        "consumes" : [ "application/json", "application/xml" ],
+        "produces" : [ "application/json", "application/xml" ],
+        "parameters" : [ {
+          "name" : "objectId",
+          "in" : "path",
+          "description" : "The ID that identifies the object whose representation is fetched. For example, as may have been fetched using the '/structure/objects' endpoint or another endpoint.",
+          "required" : true,
+          "type" : "string"
+        }, {
+          "name" : "$select",
+          "in" : "query",
+          "description" : "An OData select expression that is a comma-separated list of property names.",
+          "required" : false,
+          "type" : "string"
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "successful operation",
+            "schema" : {
+              "$ref" : "#/definitions/entity"
+            }
+          },
+          "400" : {
+            "description" : "If one of the URL or query parameters is not in the correct format."
+          },
+          "404" : {
+            "description" : "If the specified objects does not exist."
+          },
+          "500" : {
+            "description" : "If an unexpected error occurs."
+          }
+        }
+      }
+    },
+    "/tableview/{tableViewId}/attributes" : {
+      "get" : {
+        "tags" : [ "TableView" ],
+        "summary" : "Retrieves available attributes for specified table view id.",
+        "description" : "List of all available attribute id, data type and localized label for 'tableViewId' in Windchill.",
+        "operationId" : "getTableViewAvailableAttributes",
+        "consumes" : [ "application/json" ],
+        "produces" : [ "application/json" ],
+        "parameters" : [ {
+          "name" : "tableViewId",
+          "in" : "path",
+          "description" : "An existing table view id e.g. 'PSBUses'",
+          "required" : true,
+          "type" : "string"
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "successful operation",
+            "schema" : {
+              "type" : "array",
+              "items" : {
+                "$ref" : "#/definitions/entity"
+              }
+            }
+          },
+          "400" : {
+            "description" : "If one of the URL or query parameters is not in the correct format."
+          },
+          "500" : {
+            "description" : "If an unexpected error occurs."
+          }
+        }
+      }
+    },
+    "/visualization/objects/{oid}" : {
+      "get" : {
+        "tags" : [ "Viewables" ],
+        "summary" : "Get a representable's representation links and other file links.",
+        "description" : "If a VersionReference string is passed in, the navigationCriteria will be needed to get the correct version. The navigationCriteria captures details of the config spec and must be shared/saved in Windchill.",
+        "operationId" : "getViewable",
+        "consumes" : [ "application/json", "application/xml" ],
+        "produces" : [ "application/json", "application/xml" ],
+        "parameters" : [ {
+          "name" : "oid",
+          "in" : "path",
+          "description" : "The Windchill identifier (object or version reference) of the representable/viewable whose representations are fetched. The object reference format is preferred to avoid needing the exact navigationCriteria to find the right iteration.",
+          "required" : true,
+          "type" : "string"
+        }, {
+          "name" : "navigationCriteria",
+          "in" : "query",
+          "description" : "Windchill OID of the navigation criteria or the navigation criteria name.",
+          "required" : false,
+          "type" : "string"
+        }, {
+          "name" : "forceCreoViewPlugin",
+          "in" : "query",
+          "description" : "Flag enabling to choose presentation mode between: CreoView plugin or local Agent, using agent by default",
+          "required" : false,
+          "type" : "boolean"
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "successful operation",
+            "schema" : {
+              "$ref" : "#/definitions/item"
+            }
+          },
+          "400" : {
+            "description" : "If one of the URL or query parameters is not in the correct format."
+          },
+          "404" : {
+            "description" : "If the specified objects does not exist."
+          },
+          "500" : {
+            "description" : "If an unexpected error occurs."
+          }
+        }
+      }
+    },
+    "/v1/contexts" : {
+      "get" : {
+        "tags" : [ "Contexts" ],
+        "summary" : "Gets all the contexts of the given type.",
+        "description" : "If no query parameter provided, then Product and Library context will be fetched. Attributes in response are 'name', 'type', 'organizationReference.name' and 'organizationReference'.",
+        "operationId" : "getContainers",
+        "consumes" : [ "application/json" ],
+        "produces" : [ "application/json" ],
+        "parameters" : [ {
+          "name" : "type",
+          "in" : "query",
+          "description" : "Type of context.",
+          "required" : false,
+          "type" : "string",
+          "enum" : [ "Site", "Organization", "Project", "Product", "Library" ]
+        } ],
+        "responses" : {
+          "400" : {
+            "description" : "Input is invalid",
+            "headers" : {
+              "Content-Type" : {
+                "type" : "string",
+                "description" : "text/plain"
+              }
+            },
+            "schema" : {
+              "type" : "string"
+            }
+          },
+          "200" : {
+            "description" : "Successful with context information.",
+            "schema" : {
+              "$ref" : "#/definitions/itemList"
+            }
+          },
+          "500" : {
+            "description" : "An unexpected error occurs.",
+            "schema" : {
+              "$ref" : "#/definitions/RestMessage"
+            }
+          }
+        }
+      }
+    },
+    "/v1/contexts/{id}/folders" : {
+      "get" : {
+        "tags" : [ "Contexts" ],
+        "summary" : "Get all the folders in the given context.",
+        "description" : "Attribute in response is 'name'.",
+        "operationId" : "getFoldersOfContainer",
+        "consumes" : [ "application/json" ],
+        "produces" : [ "application/json" ],
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "description" : "Windchill ObjectIdentifier of the context. e.g OR:wt.pdmlink.PDMLinkProduct:12345",
+          "required" : true,
+          "type" : "string"
+        } ],
+        "responses" : {
+          "400" : {
+            "description" : "Input is invalid.",
+            "headers" : {
+              "Content-Type" : {
+                "type" : "string",
+                "description" : "text/plain"
+              }
+            },
+            "schema" : {
+              "type" : "string"
+            }
+          },
+          "200" : {
+            "description" : "Successful with folder information.",
+            "schema" : {
+              "$ref" : "#/definitions/itemList"
+            }
+          },
+          "500" : {
+            "description" : "An unexpected error occurs.",
+            "schema" : {
+              "$ref" : "#/definitions/RestMessage"
+            }
+          }
+        }
+      }
+    },
+    "/v1/contexts/{id}/initrule" : {
+      "get" : {
+        "tags" : [ "Contexts" ],
+        "summary" : "Get OIR Information for provided context's soft type and attribute.",
+        "description" : "",
+        "operationId" : "getOIROfContainer",
+        "consumes" : [ "application/json" ],
+        "produces" : [ "application/json" ],
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "description" : "Windchill ObjectIdentifier of the context. e.g OR:wt.pdmlink.PDMLinkProduct:12345",
+          "required" : true,
+          "type" : "string"
+        }, {
+          "name" : "typeId",
+          "in" : "query",
+          "description" : "Soft type. e.g wt.epm.EPMDocument",
+          "required" : true,
+          "type" : "string"
+        }, {
+          "name" : "attributeId",
+          "in" : "query",
+          "description" : "Id of attribute for which OIR is required",
+          "required" : true,
+          "type" : "string",
+          "enum" : [ "name", "number", "folder.id", "organization.id" ]
+        } ],
+        "responses" : {
+          "400" : {
+            "description" : "Input is invalid.",
+            "headers" : {
+              "Content-Type" : {
+                "type" : "string",
+                "description" : "text/plain"
+              }
+            },
+            "schema" : {
+              "type" : "string"
+            }
+          },
+          "204" : {
+            "description" : "No OIR information found for the provided attribute."
+          },
+          "200" : {
+            "description" : "Successful with OIR information.",
+            "schema" : {
+              "$ref" : "#/definitions/AttributeOIRInfo"
+            }
+          },
+          "500" : {
+            "description" : "An unexpected error occurs.",
+            "schema" : {
+              "$ref" : "#/definitions/RestMessage"
+            }
+          }
+        }
+      }
+    },
+    "/v1/folders/{id}/folders" : {
+      "get" : {
+        "tags" : [ "Folders" ],
+        "summary" : "Get all the folders in the given folder.",
+        "description" : "Attribute in response is 'name'.",
+        "operationId" : "getFolders",
+        "consumes" : [ "application/json" ],
+        "produces" : [ "application/json" ],
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "description" : "Id of parent folder",
+          "required" : true,
+          "type" : "string"
+        } ],
+        "responses" : {
+          "400" : {
+            "description" : "Input is invalid.",
+            "headers" : {
+              "Content-Type" : {
+                "type" : "string",
+                "description" : "text/plain"
+              }
+            },
+            "schema" : {
+              "type" : "string"
+            }
+          },
+          "200" : {
+            "description" : "Successful with folder information.",
+            "schema" : {
+              "$ref" : "#/definitions/itemList"
+            }
+          },
+          "500" : {
+            "description" : "An unexpected error occurs.",
+            "schema" : {
+              "$ref" : "#/definitions/RestMessage"
+            }
+          }
+        }
+      }
+    },
+    "/v1/folders" : {
+      "post" : {
+        "tags" : [ "Folders" ],
+        "summary" : "Create folder in the given context or folder.",
+        "description" : "Attribute in response is 'name'.",
+        "operationId" : "createFolder",
+        "consumes" : [ "application/json" ],
+        "produces" : [ "application/json" ],
+        "parameters" : [ {
+          "in" : "body",
+          "name" : "FolderInfo",
+          "description" : "Information required to create folder.",
+          "required" : true,
+          "schema" : {
+            "$ref" : "#/definitions/FolderInfo"
+          }
+        }, {
+          "name" : "CSRF_NONCE",
+          "in" : "header",
+          "description" : "The CSRF nonce as returned from the CSRF Protection endpoint.",
+          "required" : true,
+          "type" : "string"
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "Successful with folder creation.",
+            "schema" : {
+              "$ref" : "#/definitions/item"
+            }
+          },
+          "500" : {
+            "description" : "An unexpected error occurs.",
+            "schema" : {
+              "$ref" : "#/definitions/RestMessage"
+            }
+          }
+        }
+      }
+    },
+    "/v1/enumeratedtypes" : {
+      "get" : {
+        "tags" : [ "Utilities" ],
+        "summary" : "Get the Enumerated Value(s) in the given EnumeratedType.",
+        "description" : "If the query parameter, key is not specified, all the enumerated values for that class will be returned.",
+        "operationId" : "getEnumeratedTypes",
+        "consumes" : [ "application/json" ],
+        "produces" : [ "application/json" ],
+        "parameters" : [ {
+          "name" : "class",
+          "in" : "query",
+          "description" : "Fully Qualified Class name of the EnumeratedType e.g. wt.epm.EPMAuthoringAppType.",
+          "required" : true,
+          "type" : "string"
+        }, {
+          "name" : "key",
+          "in" : "query",
+          "description" : "The string for which Enumerated value needs to be obtained e.g. PROE. If the key is not specified, all the enumerated values for that class will be returned.",
+          "required" : false,
+          "type" : "string"
+        } ],
+        "responses" : {
+          "204" : {
+            "description" : "If no EnumeratedType found."
+          },
+          "200" : {
+            "description" : "If Successful with EnumeratedType information.",
+            "schema" : {
+              "$ref" : "#/definitions/EnumTypeResponse"
+            }
+          },
+          "400" : {
+            "description" : "Input is invalid.",
+            "headers" : {
+              "Content-Type" : {
+                "type" : "string",
+                "description" : "text/plain"
+              }
+            },
+            "schema" : {
+              "type" : "string"
+            }
+          },
+          "500" : {
+            "description" : "If an unexpected error occurs."
+          }
+        }
+      }
+    },
+    "/wp/deliveryRecords/{deliveryRecordOid}/deliveredMembers" : {
+      "get" : {
+        "tags" : [ "Delivery Records" ],
+        "summary" : "Gets package members delivered for the given delivery record oid.",
+        "description" : "",
+        "operationId" : "getDeliveredMembers",
+        "consumes" : [ "application/json", "application/xml" ],
+        "produces" : [ "application/json", "application/xml" ],
+        "parameters" : [ {
+          "name" : "deliveryRecordOid",
+          "in" : "path",
+          "description" : "The object identifier of delivery record to check for delivered members.",
+          "required" : true,
+          "type" : "string"
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "If delivery record members information retrieved successfully.",
+            "schema" : {
+              "$ref" : "#/definitions/itemList"
+            }
+          },
+          "400" : {
+            "description" : "If malformed URL or query parameters supplied."
+          },
+          "404" : {
+            "description" : "If delivery record members not found."
+          },
+          "500" : {
+            "description" : "If an unexpected error occurs."
+          }
+        }
+      }
+    },
+    "/wp/deliveryRecords/{packageOid}" : {
+      "get" : {
+        "tags" : [ "Delivery Records" ],
+        "summary" : "Gets all the delivery records for the given package oid.",
+        "description" : "",
+        "operationId" : "getDeliveries",
+        "consumes" : [ "application/json", "application/xml" ],
+        "produces" : [ "application/json", "application/xml" ],
+        "parameters" : [ {
+          "name" : "packageOid",
+          "in" : "path",
+          "description" : "The object identifier for the package to retrieve deliveries for.",
+          "required" : true,
+          "type" : "string"
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "If delivery records information retrieved successfully.",
+            "schema" : {
+              "$ref" : "#/definitions/itemList"
+            }
+          },
+          "400" : {
+            "description" : "If malformed URL or query parameters supplied."
+          },
+          "404" : {
+            "description" : "If delivery records not found."
+          },
+          "500" : {
+            "description" : "If an unexpected error occurs."
+          }
+        }
+      }
+    }
+  },
+  "definitions" : {
+    "StandardRESTResponse" : {
+      "type" : "object",
+      "properties" : {
+        "result" : {
+          "type" : "string"
+        },
+        "message" : {
+          "type" : "string"
+        }
+      }
+    },
+    "UploadDescriptor" : {
+      "type" : "object",
+      "properties" : {
+        "metadata" : {
+          "type" : "object",
+          "description" : "A map of any non-business data related to the response.",
+          "additionalProperties" : {
+            "type" : "object"
+          }
+        },
+        "streamIds" : {
+          "type" : "array",
+          "xml" : {
+            "wrapped" : true
+          },
+          "description" : "List of stream identifiers",
+          "items" : {
+            "type" : "string",
+            "xml" : {
+              "name" : "streamId"
+            }
+          }
+        },
+        "fileNames" : {
+          "type" : "array",
+          "xml" : {
+            "wrapped" : true
+          },
+          "position" : 1,
+          "description" : "Name of the files to be created in vault",
+          "items" : {
+            "type" : "string",
+            "xml" : {
+              "name" : "fileName"
+            }
+          }
+        },
+        "masterUrl" : {
+          "type" : "string",
+          "position" : 2,
+          "description" : "Main Site URL"
+        },
+        "uploadUrl" : {
+          "type" : "string",
+          "position" : 3,
+          "description" : "Upload URL to be used for second stage of upload"
+        },
+        "vaultId" : {
+          "type" : "string",
+          "position" : 4,
+          "description" : "Vault identifier"
+        },
+        "folderId" : {
+          "type" : "string",
+          "position" : 5,
+          "description" : "Folder identifier"
+        }
+      },
+      "xml" : {
+        "name" : "uploadDescriptor"
+      },
+      "description" : "Abstract metadata model implementation represents REST response for 1st stage upload. UploadDescriptor JAXB model which contains following parameters <code>streamIds</code> List of stream identifiers<code>fileNames</code> Name of the files to be created in vault.<code>masterUrl</code> Main Site URL.<code>uploadUrl</code> Upload URL to be used for second stage of upload.<code>vaultId</code> Vault identifier.<code>folderId</code> Folder identifier."
+    },
+    "ContentIdCreator" : {
+      "type" : "object",
+      "properties" : {
+        "metadata" : {
+          "type" : "object",
+          "description" : "A map of any non-business data related to the response.",
+          "additionalProperties" : {
+            "type" : "object"
+          }
+        },
+        "noOfFiles" : {
+          "type" : "integer",
+          "format" : "int32",
+          "description" : "A positive integer value"
+        },
+        "delegateName" : {
+          "type" : "string",
+          "position" : 1,
+          "description" : "String value representing second stage response processing delegate class name"
+        },
+        "contentHolderIds" : {
+          "type" : "array",
+          "xml" : {
+            "wrapped" : true
+          },
+          "position" : 2,
+          "description" : "List of string object identifiers of content holders",
+          "items" : {
+            "type" : "string",
+            "xml" : {
+              "name" : "contentHolderId"
+            }
+          }
+        }
+      },
+      "xml" : {
+        "name" : "contentIdCreator"
+      },
+      "description" : "Abstract metadata model implementation represents REST request for 1st stage upload. ContenIdCreator JAXB model which contains following parameters <code>noOfFiles</code> total number of files which are ready for upload.<code>delegateName</code> String value representing second stage response processing delegate class name.<code>contentHolderIds</code> List of content holder identifiers against which contents are getting uploaded."
+    },
+    "UploadDescriptorCollection" : {
+      "type" : "object",
+      "properties" : {
+        "metadata" : {
+          "type" : "object",
+          "description" : "A map of any non-business data related to the response.",
+          "additionalProperties" : {
+            "type" : "object"
+          }
+        },
+        "uploadDescriptorsV2" : {
+          "type" : "array",
+          "xml" : {
+            "wrapped" : true
+          },
+          "description" : "List of UploadDescriptorsV2",
+          "items" : {
+            "xml" : {
+              "name" : "uploadDescriptorsV2"
+            },
+            "$ref" : "#/definitions/UploadDescriptorV2"
+          }
+        },
+        "error" : {
+          "position" : 1,
+          "description" : "An error bound to the domain model for the response.",
+          "$ref" : "#/definitions/errorEntry"
+        }
+      },
+      "xml" : {
+        "name" : "uploadDescriptorCollection"
+      },
+      "description" : "UploadDescriptor Collection implementation represents REST response for 1st stage upload. UploadDescriptorCollection JAXB model which contains following parameters <code>uploadDescriptors</code> List of UploadDescriptor objects"
+    },
+    "UploadDescriptorV2" : {
+      "type" : "object",
+      "properties" : {
+        "metadata" : {
+          "type" : "object",
+          "description" : "A map of any non-business data related to the response.",
+          "additionalProperties" : {
+            "type" : "object"
+          }
+        },
+        "streamIds" : {
+          "type" : "array",
+          "xml" : {
+            "wrapped" : true
+          },
+          "description" : "List of stream identifiers",
+          "items" : {
+            "type" : "string",
+            "xml" : {
+              "name" : "streamId"
+            }
+          }
+        },
+        "fileNames" : {
+          "type" : "array",
+          "xml" : {
+            "wrapped" : true
+          },
+          "position" : 1,
+          "description" : "Name of the files to be created in vault",
+          "items" : {
+            "type" : "string",
+            "xml" : {
+              "name" : "fileName"
+            }
+          }
+        },
+        "masterUrl" : {
+          "type" : "string",
+          "position" : 2,
+          "description" : "Main Site URL"
+        },
+        "uploadUrl" : {
+          "type" : "string",
+          "position" : 3,
+          "description" : "Upload URL to be used for second stage of upload"
+        },
+        "vaultId" : {
+          "type" : "string",
+          "position" : 4,
+          "description" : "Vault identifier"
+        },
+        "folderId" : {
+          "type" : "string",
+          "position" : 5,
+          "description" : "Folder identifier"
+        },
+        "contentIdentities" : {
+          "type" : "array",
+          "xml" : {
+            "wrapped" : true
+          },
+          "position" : 6,
+          "description" : "Content identities of the files to be uploaded",
+          "items" : {
+            "type" : "string",
+            "xml" : {
+              "name" : "contentIdentities"
+            }
+          }
+        },
+        "fileSizes" : {
+          "type" : "array",
+          "xml" : {
+            "wrapped" : true
+          },
+          "position" : 7,
+          "description" : "Sizes of the files to be uploaded",
+          "items" : {
+            "type" : "integer",
+            "format" : "int64",
+            "xml" : {
+              "name" : "fileSizes"
+            }
+          }
+        },
+        "securityLabels" : {
+          "type" : "array",
+          "xml" : {
+            "wrapped" : true
+          },
+          "position" : 8,
+          "description" : "Security labels associated with the files to be uploaded",
+          "items" : {
+            "type" : "string",
+            "xml" : {
+              "name" : "securityLabels"
+            }
+          }
+        }
+      },
+      "xml" : {
+        "name" : "uploadDescriptorV2"
+      },
+      "description" : "UploadDescriptorV2 implementation represents REST response for 1st stage upload that supports security labels."
+    },
+    "errorEntry" : {
+      "type" : "object",
+      "properties" : {
+        "code" : {
+          "type" : "integer",
+          "format" : "int32",
+          "description" : "Retrieve the error code for the entry."
+        },
+        "message" : {
+          "type" : "string",
+          "position" : 1,
+          "description" : "Retrieve the error message for the entry."
+        },
+        "timestamp" : {
+          "type" : "string",
+          "format" : "date-time",
+          "position" : 2,
+          "description" : "The time stamp of the incident (or the time the entry was created if not explicitly defined)"
+        },
+        "data" : {
+          "type" : "object",
+          "position" : 3,
+          "description" : "Retrieve the additional data specified on the item.",
+          "additionalProperties" : {
+            "type" : "object"
+          }
+        }
+      },
+      "description" : "Represents an error message or notification that can be sent to clients. The default timestamp will be set to the error message creation date and time, however the creating application can set this date with the setTimestamp method call."
+    },
+    "ContentIdCreatorV2" : {
+      "type" : "object",
+      "properties" : {
+        "metadata" : {
+          "type" : "object",
+          "description" : "A map of any non-business data related to the response.",
+          "additionalProperties" : {
+            "type" : "object"
+          }
+        },
+        "noOfFiles" : {
+          "type" : "integer",
+          "format" : "int32",
+          "description" : "A positive integer value"
+        },
+        "useMasterCache" : {
+          "type" : "boolean",
+          "description" : "A boolean indicating if Main Site is to be used if preferred site is not available"
+        },
+        "skipSecurityLabelValidation" : {
+          "type" : "boolean",
+          "position" : 1,
+          "description" : "A boolean indicating if security label validation is to be skipped in stage 3"
+        },
+        "contentIdentities" : {
+          "type" : "array",
+          "xml" : {
+            "wrapped" : true
+          },
+          "position" : 2,
+          "description" : "Set of string objects representing Content Identities",
+          "uniqueItems" : true,
+          "items" : {
+            "type" : "string"
+          }
+        },
+        "fileSizesMap" : {
+          "type" : "object",
+          "xml" : {
+            "wrapped" : true
+          },
+          "position" : 3,
+          "description" : "Map containing &lt;String, Long&gt; where Key is content Identity string and value is file size",
+          "additionalProperties" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        },
+        "secureUploadInfoModelList" : {
+          "type" : "array",
+          "xml" : {
+            "wrapped" : true
+          },
+          "position" : 4,
+          "description" : "List of SecureUploadInfoModel",
+          "items" : {
+            "$ref" : "#/definitions/SecureUploadInfoModel"
+          }
+        },
+        "properties" : {
+          "type" : "object",
+          "xml" : {
+            "wrapped" : true
+          },
+          "position" : 5,
+          "description" : "Map containing &lt;String, String&gt; for any additional properties (futuristic)",
+          "additionalProperties" : {
+            "type" : "string"
+          }
+        }
+      },
+      "xml" : {
+        "name" : "contentIdCreatorV2"
+      },
+      "description" : "Abstract metadata model implementation represents REST request for 1st stage upload that supports security label input."
+    },
+    "SecureUploadInfoModel" : {
+      "type" : "object",
+      "properties" : {
+        "metadata" : {
+          "type" : "object",
+          "description" : "A map of any non-business data related to the response.",
+          "additionalProperties" : {
+            "type" : "object"
+          }
+        },
+        "attributes" : {
+          "type" : "object",
+          "description" : "Map of String, String",
+          "additionalProperties" : {
+            "type" : "string"
+          }
+        },
+        "contentIdentities" : {
+          "type" : "array",
+          "position" : 1,
+          "description" : "List of String value representing content identities for files",
+          "items" : {
+            "type" : "string",
+            "xml" : {
+              "name" : "contentIdentities"
+            }
+          }
+        },
+        "delegateName" : {
+          "type" : "string",
+          "position" : 2,
+          "description" : "String value representing server side security lable processing delegate class name"
+        }
+      },
+      "xml" : {
+        "name" : "secureUploadInfoModel"
+      },
+      "description" : "Abstract metadata model implementation represents Business Attributes for 1st stage upload. BusinessAttributes JAXB model which contains following parameters <code>attributes</code> Map of business attributes<code>contentIdentities</code> content identities for files.<code>delegateName</code> String value representing server side security lable processing delegate class name.<code>securityLabels</code> Processed server side security labels in String format."
+    },
+    "ChapteredUploadDescriptor" : {
+      "type" : "object",
+      "properties" : {
+        "metadata" : {
+          "type" : "object",
+          "description" : "A map of any non-business data related to the response.",
+          "additionalProperties" : {
+            "type" : "object"
+          }
+        },
+        "streamIds" : {
+          "type" : "array",
+          "xml" : {
+            "wrapped" : true
+          },
+          "description" : "List of stream identifiers",
+          "items" : {
+            "type" : "string",
+            "xml" : {
+              "name" : "streamId"
+            }
+          }
+        },
+        "fileNames" : {
+          "type" : "array",
+          "xml" : {
+            "wrapped" : true
+          },
+          "position" : 1,
+          "description" : "Name of the files to be created in vault",
+          "items" : {
+            "type" : "string",
+            "xml" : {
+              "name" : "fileName"
+            }
+          }
+        },
+        "masterUrl" : {
+          "type" : "string",
+          "position" : 2,
+          "description" : "Main Site URL"
+        },
+        "uploadUrl" : {
+          "type" : "string",
+          "position" : 3,
+          "description" : "Upload URL to be used for second stage of upload"
+        },
+        "vaultId" : {
+          "type" : "string",
+          "position" : 4,
+          "description" : "Vault identifier"
+        },
+        "folderId" : {
+          "type" : "string",
+          "position" : 5,
+          "description" : "Folder identifier"
+        },
+        "contentIdentities" : {
+          "type" : "array",
+          "xml" : {
+            "wrapped" : true
+          },
+          "position" : 6,
+          "description" : "Content identities of the files to be uploaded",
+          "items" : {
+            "type" : "string",
+            "xml" : {
+              "name" : "contentIdentities"
+            }
+          }
+        },
+        "fileSizes" : {
+          "type" : "array",
+          "xml" : {
+            "wrapped" : true
+          },
+          "position" : 7,
+          "description" : "Sizes of the files to be uploaded",
+          "items" : {
+            "type" : "integer",
+            "format" : "int64",
+            "xml" : {
+              "name" : "fileSizes"
+            }
+          }
+        },
+        "securityLabels" : {
+          "type" : "array",
+          "xml" : {
+            "wrapped" : true
+          },
+          "position" : 8,
+          "description" : "Security labels associated with the files to be uploaded",
+          "items" : {
+            "type" : "string",
+            "xml" : {
+              "name" : "securityLabels"
+            }
+          }
+        },
+        "prevContentDatas" : {
+          "type" : "array",
+          "xml" : {
+            "wrapped" : true
+          },
+          "position" : 9,
+          "description" : "Previous content data information associated with files",
+          "items" : {
+            "type" : "string",
+            "xml" : {
+              "name" : "prevContentDatas"
+            }
+          }
+        },
+        "localMasterUsed" : {
+          "type" : "boolean",
+          "position" : 10,
+          "description" : "Boolean indicating local Master used for upload"
+        }
+      },
+      "xml" : {
+        "name" : "chapteredUploadDescriptor"
+      },
+      "description" : "Abstract metadata model implementation represents REST request for 1st stage upload. ChapteredUploadDescriptor JAXB model which contains following parameters <code>streamIds</code> List of stream identifiers.<code>fileNames</code> Name of the files to be created in vault.<code>contentIdentities</code> List of content identities of files.<code>fileSizes</code> List of file sizes to be uploaded.<code>securityLabels</code> Security labels associated with the files to be uploaded.<code>prevContentDatas</code> List of previous content data information associated with files.<code>masterUrl</code> Main Site URL.<code>uploadUrl</code> Upload URL to be used for second stage of upload.<code>vaultId</code> Vault identifier.<code>folderId</code> Folder identifier.<code>localMasterUsed</code> A boolean indicating local master used for upload."
+    },
+    "ChapteredUploadDescriptorCollection" : {
+      "type" : "object",
+      "properties" : {
+        "metadata" : {
+          "type" : "object",
+          "description" : "A map of any non-business data related to the response.",
+          "additionalProperties" : {
+            "type" : "object"
+          }
+        },
+        "chapteredUploadDescriptors" : {
+          "type" : "array",
+          "xml" : {
+            "wrapped" : true
+          },
+          "description" : "List of ChapteredUploadDescriptor",
+          "items" : {
+            "xml" : {
+              "name" : "chapteredUploadDescriptors"
+            },
+            "$ref" : "#/definitions/ChapteredUploadDescriptor"
+          }
+        },
+        "error" : {
+          "position" : 1,
+          "description" : "An error bound to the domain model for the response.",
+          "$ref" : "#/definitions/errorEntry"
+        }
+      },
+      "xml" : {
+        "name" : "chapteredUploadDescriptorCollection"
+      },
+      "description" : "UploadDescriptor Collection implementation represents REST response for 1st stage upload. ChapteredUploadDescriptorCollection JAXB model which contains following parameters <code>chapteredUploadDescriptors</code> List of ChapteredUploadDescriptor objects"
+    },
+    "ChapteredContentIdCreator" : {
+      "type" : "object",
+      "properties" : {
+        "metadata" : {
+          "type" : "object",
+          "description" : "A map of any non-business data related to the response.",
+          "additionalProperties" : {
+            "type" : "object"
+          }
+        },
+        "noOfFiles" : {
+          "type" : "integer",
+          "format" : "int32",
+          "description" : "A positive integer value"
+        },
+        "useMasterCache" : {
+          "type" : "boolean",
+          "description" : "A boolean indicating if Main Site is to be used if preferred site is not available"
+        },
+        "skipSecurityLabelValidation" : {
+          "type" : "boolean",
+          "position" : 1,
+          "description" : "A boolean indicating if security label validation is to be skipped in stage 3"
+        },
+        "contentIdentities" : {
+          "type" : "array",
+          "xml" : {
+            "wrapped" : true
+          },
+          "position" : 2,
+          "description" : "Set of string objects representing Content Identities",
+          "uniqueItems" : true,
+          "items" : {
+            "type" : "string"
+          }
+        },
+        "fileSizesMap" : {
+          "type" : "object",
+          "xml" : {
+            "wrapped" : true
+          },
+          "position" : 3,
+          "description" : "Map containing &lt;String, Long&gt; where Key is content Identity string and value is file size",
+          "additionalProperties" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        },
+        "secureUploadInfoModelList" : {
+          "type" : "array",
+          "xml" : {
+            "wrapped" : true
+          },
+          "position" : 4,
+          "description" : "List of SecureUploadInfoModel",
+          "items" : {
+            "$ref" : "#/definitions/SecureUploadInfoModel"
+          }
+        },
+        "properties" : {
+          "type" : "object",
+          "xml" : {
+            "wrapped" : true
+          },
+          "position" : 5,
+          "description" : "Map containing &lt;String, String&gt; for any additional properties (futuristic)",
+          "additionalProperties" : {
+            "type" : "string"
+          }
+        },
+        "previousApplicationDatas" : {
+          "type" : "array",
+          "xml" : {
+            "wrapped" : true
+          },
+          "position" : 6,
+          "description" : "List of previous ApplicationData identities. This field is required if you are setting previousContentHolders.",
+          "items" : {
+            "type" : "string",
+            "xml" : {
+              "name" : "previousApplicationDatas"
+            }
+          }
+        },
+        "previousContentHolders" : {
+          "type" : "array",
+          "xml" : {
+            "wrapped" : true
+          },
+          "position" : 7,
+          "description" : "List of previous ContentHolder identifiers. This field is required if you are setting previousApplicationDatas.",
+          "items" : {
+            "type" : "string",
+            "xml" : {
+              "name" : "previousContentHolders"
+            }
+          }
+        }
+      },
+      "xml" : {
+        "name" : "chapteredContentIdCreator"
+      },
+      "description" : "Abstract metadata model implementation represents REST request for 1st stage chaptered upload. ChapteredContentIdCreator JAXB model which contains following parameters <code>noOfFiles</code> total number of files which are ready for upload.<code>delegateName</code> String value representing second stage response processing delegate class name.<code>useMasterCache</code> A boolean indicating if master cache is to be used.<code>skipSecurityLabelValidation</code> A boolean indicating if security label validation is to be skipped in stage 3.<code>contentIdentities</code> List of Strings representing the content identities of files. This field is required if you set previousApplicationDatas/previousContentHolders.<code>fileSizesMap</code> Map where key is content identity and value is file size of content file.<code>securityLabelToCIMap</code> Map where key is security label string or ContentHolder's identity, and  value is list of content identites of files.<code>previousApplicationDatas</code> List of previous ApplicationData identities.<code>previousContentHolders</code> List of previous ContentHolder identifiers."
+    },
+    "item" : {
+      "type" : "object",
+      "properties" : {
+        "metadata" : {
+          "type" : "object",
+          "description" : "A map of any non-business data related to the response.",
+          "additionalProperties" : {
+            "type" : "object"
+          }
+        },
+        "id" : {
+          "type" : "string",
+          "description" : "A unique identifier."
+        },
+        "attributes" : {
+          "type" : "object",
+          "position" : 1,
+          "description" : "A map of domain attributes.",
+          "additionalProperties" : {
+            "type" : "object"
+          }
+        }
+      },
+      "description" : "Generic domain model object that may be used as a top-level representation of domain models. Only the <code>id</code> attribute is provided as an explicit attribute. A generic <code>attributes</code> map is available for the storage of all other domain attributes. If this class is extended, additional attributes may be added where appropriate. <p/> The generic attributes map accepts: Number, Boolean, Sting, SerializedList, Map, Other objects that are XmlRootElements (JAXB serializable). It supports <code>metadata</code> and <code>error</code> through the <code>AbstractMetadata</code> superclass."
+    },
+    "itemList" : {
+      "type" : "object",
+      "properties" : {
+        "metadata" : {
+          "type" : "object",
+          "description" : "A map of any non-business data related to the response.",
+          "additionalProperties" : {
+            "type" : "object"
+          }
+        },
+        "items" : {
+          "type" : "array",
+          "xml" : {
+            "wrapped" : true
+          },
+          "description" : "A unique identifier.",
+          "items" : {
+            "xml" : {
+              "name" : "item"
+            },
+            "$ref" : "#/definitions/item"
+          }
+        },
+        "error" : {
+          "position" : 1,
+          "description" : "An error bound to the domain model for the response.",
+          "$ref" : "#/definitions/errorEntry"
+        }
+      },
+      "description" : "Generic domain object used to contain a list of <code>Item</code> domain objects for marshaling/unmarshaling. The class follows a <code>java.util.List</code>-like syntax but also supports <code>metadata</code> and <code>error</code> through the <code>AbstractMetadata</code> superclass."
+    },
+    "TypeInfo" : {
+      "type" : "object",
+      "properties" : {
+        "metadata" : {
+          "type" : "object",
+          "description" : "A map of any non-business data related to the response.",
+          "additionalProperties" : {
+            "type" : "object"
+          }
+        },
+        "id" : {
+          "type" : "string",
+          "description" : "A unique identifier."
+        },
+        "typeName" : {
+          "type" : "string",
+          "description" : "Name of the TypeDefinition"
+        },
+        "supertypeId" : {
+          "type" : "string",
+          "position" : 1,
+          "description" : "Id of the parent type definition"
+        },
+        "instantiable" : {
+          "type" : "boolean",
+          "position" : 2,
+          "description" : "Value indicating if the type instantiable"
+        }
+      },
+      "description" : "TypeInfo object.<code>typeName</code> Name of the TypeDefinition.<code>supertypeId</code> Id of the parent type definition.<code>instantiable</code> Value indicating if the type instantiable."
+    },
+    "TypeInfoList" : {
+      "type" : "object",
+      "properties" : {
+        "metadata" : {
+          "type" : "object",
+          "description" : "A map of any non-business data related to the response.",
+          "additionalProperties" : {
+            "type" : "object"
+          }
+        },
+        "types" : {
+          "type" : "array",
+          "xml" : {
+            "wrapped" : true
+          },
+          "description" : "List of TypeInfo objects",
+          "items" : {
+            "xml" : {
+              "name" : "type"
+            },
+            "$ref" : "#/definitions/TypeInfo"
+          }
+        },
+        "error" : {
+          "position" : 1,
+          "description" : "An error bound to the domain model for the response.",
+          "$ref" : "#/definitions/errorEntry"
+        }
+      },
+      "description" : "List of TypeInfo objects.<code>types</code> List of typeInfo objects."
+    },
+    "entity" : {
+      "type" : "object",
+      "required" : [ "id", "typeId" ],
+      "properties" : {
+        "id" : {
+          "type" : "string",
+          "example" : "OR:wt.part.WTPart:123456",
+          "description" : "Unique identity of the entity.",
+          "readOnly" : true
+        },
+        "typeId" : {
+          "type" : "string",
+          "example" : "WCTYPE|wt.part.WTPart|com.mycompany.MySoftType",
+          "position" : 1,
+          "description" : "Identifies the type of the entity.",
+          "readOnly" : true
+        },
+        "attributes" : {
+          "type" : "object",
+          "position" : 2,
+          "description" : "The attribute names and values.",
+          "additionalProperties" : {
+            "type" : "object"
+          }
+        },
+        "appData" : {
+          "type" : "object",
+          "position" : 3,
+          "description" : "Data with names and values that are specific to the application.",
+          "additionalProperties" : {
+            "type" : "object"
+          }
+        }
+      },
+      "description" : "Represents a business entity with an ID and other attributes."
+    },
+    "ConetentWebServiceReq" : {
+      "type" : "object",
+      "properties" : {
+        "objectIds" : {
+          "type" : "array",
+          "description" : "objectIds",
+          "items" : {
+            "type" : "string",
+            "xml" : {
+              "name" : "objectIds"
+            }
+          }
+        },
+        "expand" : {
+          "type" : "string",
+          "example" : "Attachment($filter=fileType eq 'txt'),DescribedBy($filter=fileType eq 'pptx'),Reference",
+          "description" : "expand"
+        }
+      },
+      "description" : "request object for input of the services in this class"
+    },
+    "entityList" : {
+      "type" : "object",
+      "required" : [ "items" ],
+      "properties" : {
+        "items" : {
+          "type" : "array",
+          "xml" : {
+            "wrapped" : true
+          },
+          "description" : "The array of entity representations.",
+          "items" : {
+            "xml" : {
+              "name" : "entity"
+            },
+            "$ref" : "#/definitions/entity"
+          }
+        }
+      },
+      "description" : "An array of entity representations."
+    },
+    "FilesWebServiceResponse" : {
+      "type" : "object",
+      "properties" : {
+        "designFilesZipUrl" : {
+          "type" : "string",
+          "description" : "designFilesZipUrl"
+        },
+        "drawingsFound" : {
+          "type" : "array",
+          "description" : "drawingsFound",
+          "uniqueItems" : true,
+          "items" : {
+            "xml" : {
+              "name" : "drawingsFound"
+            },
+            "$ref" : "#/definitions/entity"
+          }
+        },
+        "partsNotFound" : {
+          "type" : "array",
+          "description" : "partsNotFound",
+          "uniqueItems" : true,
+          "items" : {
+            "xml" : {
+              "name" : "partsNotFound"
+            },
+            "$ref" : "#/definitions/entity"
+          }
+        },
+        "partWithNoDrawings" : {
+          "type" : "array",
+          "description" : "partWithNoDrawings",
+          "uniqueItems" : true,
+          "items" : {
+            "xml" : {
+              "name" : "partWithNoDrawings"
+            },
+            "$ref" : "#/definitions/entity"
+          }
+        }
+      },
+      "description" : "response placeholder"
+    },
+    "FilesWebServiceReq" : {
+      "type" : "object",
+      "properties" : {
+        "ids" : {
+          "type" : "array",
+          "description" : "ids",
+          "items" : {
+            "type" : "string",
+            "xml" : {
+              "name" : "ids"
+            }
+          }
+        },
+        "typeId" : {
+          "type" : "string",
+          "description" : "typeId"
+        },
+        "requestedFileName" : {
+          "type" : "string",
+          "description" : "requestedFileName"
+        },
+        "formatPreferenceOrder" : {
+          "type" : "array",
+          "description" : "formatPreferenceOrder",
+          "items" : {
+            "type" : "string",
+            "xml" : {
+              "name" : "formatPreferenceOrder"
+            }
+          }
+        }
+      },
+      "description" : "request placeholder"
+    },
+    "searchArguments" : {
+      "type" : "object",
+      "properties" : {
+        "keyword" : {
+          "type" : "string",
+          "example" : "my search keyword string",
+          "description" : "The keyword to use to do the search."
+        },
+        "searchType" : {
+          "type" : "string",
+          "example" : "wt.doc.WTDocument or WCTYPE|wt.doc.WTDocument",
+          "position" : 1,
+          "description" : "The type on which the search should happen. This overrides the type as specified in the Saved Search"
+        },
+        "maxResults" : {
+          "type" : "integer",
+          "format" : "int32",
+          "example" : 200,
+          "position" : 2,
+          "description" : "The maximum number of search results that should be returned. If not specified, the search returns all the results"
+        }
+      },
+      "description" : "The payload to the search '/search/saved-searches/{oid}/results' endpoint."
+    },
+    "descendant" : {
+      "type" : "object",
+      "required" : [ "hasChildren", "id", "links", "object", "parentId" ],
+      "properties" : {
+        "id" : {
+          "type" : "string",
+          "example" : "OR:wt.part.WTPart:123456",
+          "description" : "The OID of the descendant item. This is the same as '&lt;descendant>.object.id'.",
+          "readOnly" : true
+        },
+        "parentId" : {
+          "type" : "string",
+          "example" : "OR:wt.part.WTPart:56789",
+          "position" : 1,
+          "description" : "The OID of the item that is the parent of the descendant item.",
+          "readOnly" : true
+        },
+        "navigationSessionId" : {
+          "type" : "string",
+          "example" : "6789",
+          "position" : 2,
+          "description" : "An ID used to maintain a context to and allow a structure to be iteratively navigated from parent to child and then from child to it's children, and so on down the structure. Specify this ID as a query parameter to REST endpoints as a way to ensure that the structure is navigated in a way that has a consistent context from the first navigation to the last.",
+          "readOnly" : true
+        },
+        "hasChildren" : {
+          "type" : "boolean",
+          "example" : true,
+          "position" : 3,
+          "description" : "Indicates if the descendant has children or not.",
+          "readOnly" : true
+        },
+        "object" : {
+          "position" : 4,
+          "description" : "Representation of the item that is the descendant in the structure.",
+          "$ref" : "#/definitions/entity"
+        },
+        "links" : {
+          "type" : "array",
+          "xml" : {
+            "wrapped" : true
+          },
+          "position" : 5,
+          "description" : "An array of representations of the links that link the parent item to the descendant item.",
+          "items" : {
+            "xml" : {
+              "name" : "links"
+            },
+            "$ref" : "#/definitions/entity"
+          }
+        },
+        "occurrences" : {
+          "type" : "array",
+          "xml" : {
+            "wrapped" : true
+          },
+          "position" : 6,
+          "description" : "An array of representations of the occurrences that link the parent item to the descendant item.",
+          "items" : {
+            "xml" : {
+              "name" : "occurrences"
+            },
+            "$ref" : "#/definitions/entity"
+          }
+        },
+        "paths" : {
+          "type" : "array",
+          "xml" : {
+            "wrapped" : true
+          },
+          "position" : 7,
+          "description" : "An array of representations of the paths that link the parent item to the descendant item. Generally each path is presented in a UI as a node in a tree. The 'link' and 'occurrence' attributes of the descendantPath are identifiers that can be matched by 'id' to an item in links and occurrences, respectively.",
+          "items" : {
+            "xml" : {
+              "name" : "paths"
+            },
+            "$ref" : "#/definitions/descendantPath"
+          }
+        },
+        "hasUnresolvedObjectsByAccessRights" : {
+          "type" : "boolean",
+          "position" : 8,
+          "description" : "Indicates whether the tree structure where this descendant is contained has missing objects due to user not having access rights for those objects.",
+          "readOnly" : true
+        }
+      },
+      "description" : "Represents a descendant in a tree structure where the object is a representation of the structured object and links are representations of the links which link together the parent object and the child. The id and parentId are used to link together the parent 'descendant' with the child 'descendant'."
+    },
+    "descendantList" : {
+      "type" : "object",
+      "required" : [ "items" ],
+      "properties" : {
+        "items" : {
+          "type" : "array",
+          "xml" : {
+            "wrapped" : true
+          },
+          "description" : "The array of descendants representations.",
+          "items" : {
+            "xml" : {
+              "name" : "descendant"
+            },
+            "$ref" : "#/definitions/descendant"
+          }
+        }
+      },
+      "description" : "An array of descendant representations."
+    },
+    "descendantPath" : {
+      "type" : "object",
+      "required" : [ "link", "occurrence", "parentTreeId", "treeId" ],
+      "properties" : {
+        "treeId" : {
+          "type" : "string",
+          "example" : "/444/555/666",
+          "description" : "An slash-delimited ID that uniquely identifies this node in the tree of descendants.",
+          "readOnly" : true
+        },
+        "parentTreeId" : {
+          "type" : "string",
+          "example" : "/444/555",
+          "position" : 1,
+          "description" : "An ID that identifies the parent descendantPath of which this descendantPath is a child.",
+          "readOnly" : true
+        },
+        "link" : {
+          "type" : "object",
+          "example" : "OR:wt.part.WTPartUsageLink:123456",
+          "position" : 2,
+          "description" : "The 'id' of the link that this path represents. If the query parameter 'inline=true' is specified on a REST endpoint then this will instead be the complete representation of the link."
+        },
+        "occurrence" : {
+          "type" : "object",
+          "example" : "OR:wt.part.PartUsesOccurrence:123456",
+          "position" : 3,
+          "description" : "The 'id' of the occurrence that this path represents. If the query parameter 'inline=true' is specified on a REST endpoint then this will instead be the complete representation of the occurrence."
+        }
+      },
+      "description" : "Represents an path to a descendant. Generally each descendantPath is presented in a UI as a node in a tree."
+    },
+    "structureUsageSummary" : {
+      "type" : "object",
+      "required" : [ "id", "object", "paths", "quantity", "seedId", "unit" ],
+      "properties" : {
+        "id" : {
+          "type" : "string",
+          "example" : "OR:wt.part.WTPart:123456",
+          "description" : "The ID of the object whose usage is summarized by this resource. This is the same as '&lt;structureUsageSummary>.object.id'.",
+          "readOnly" : true
+        },
+        "seedId" : {
+          "type" : "string",
+          "example" : "OR:wt.part.WTPart:6789",
+          "position" : 1,
+          "description" : "The ID of the resource that is the seed (or context) for which this usage summary resource reports usage of other resources.",
+          "readOnly" : true
+        },
+        "object" : {
+          "position" : 2,
+          "description" : " The object whose usage is summarized by this resource.",
+          "readOnly" : true,
+          "$ref" : "#/definitions/entity"
+        },
+        "quantity" : {
+          "type" : "number",
+          "format" : "double",
+          "example" : 32.0,
+          "position" : 3,
+          "description" : "Summary of the total quantity of the resource.",
+          "readOnly" : true
+        },
+        "unit" : {
+          "type" : "string",
+          "example" : "each",
+          "position" : 4,
+          "description" : "The units of the summarized resource.",
+          "readOnly" : true
+        },
+        "paths" : {
+          "type" : "array",
+          "example" : "[\"/111/222/333\", \"/111/222/444\", \"/555\"]",
+          "position" : 6,
+          "description" : "An array of slash-delimited paths from the seed to the resource being summarized.",
+          "readOnly" : true,
+          "items" : {
+            "type" : "string"
+          }
+        }
+      },
+      "description" : "A resource that summarizes the usage of a resource by an ancestor or descendant resource."
+    },
+    "designFileMetadata" : {
+      "type" : "object",
+      "required" : [ "id" ],
+      "properties" : {
+        "id" : {
+          "type" : "string",
+          "example" : "OR:wt.content.ApplicationData:116360",
+          "description" : "The OID of the design file application data.",
+          "readOnly" : true
+        },
+        "contentHolderId" : {
+          "type" : "string",
+          "example" : "OR:wt.part.WTPart:111230",
+          "position" : 1,
+          "description" : "The object reference id of the content holder that contains the design file."
+        },
+        "relationshipType" : {
+          "type" : "string",
+          "position" : 2,
+          "description" : "The relationship type between the context part and the design file."
+        },
+        "name" : {
+          "type" : "string",
+          "position" : 3,
+          "description" : "The name of design file."
+        },
+        "number" : {
+          "type" : "string",
+          "position" : 4,
+          "description" : "The number of design file."
+        },
+        "version" : {
+          "type" : "string",
+          "position" : 5,
+          "description" : "The version of design file."
+        },
+        "fileSize" : {
+          "type" : "number",
+          "format" : "float",
+          "position" : 6,
+          "description" : "The file size of design file."
+        },
+        "sizeUnit" : {
+          "type" : "string",
+          "position" : 7,
+          "description" : "The unit of file size."
+        },
+        "openUrl" : {
+          "type" : "string",
+          "position" : 8,
+          "description" : "The url that opens the design file."
+        },
+        "downloadURL" : {
+          "type" : "string",
+          "position" : 9,
+          "description" : "The download url of the design file."
+        },
+        "twoDThumbnail" : {
+          "type" : "string",
+          "position" : 10,
+          "description" : "The twoDThumbnail link of design file."
+        },
+        "threeDThumbnail" : {
+          "type" : "string",
+          "position" : 11,
+          "description" : "The threeDThumbnail link of design file."
+        }
+      },
+      "description" : "Metadata for a design file."
+    },
+    "designFileMetadataList" : {
+      "type" : "object",
+      "required" : [ "DesignFileURL", "items" ],
+      "properties" : {
+        "items" : {
+          "type" : "array",
+          "xml" : {
+            "wrapped" : true
+          },
+          "description" : "The list of design file metadata.",
+          "items" : {
+            "xml" : {
+              "name" : "designFileMetadata"
+            },
+            "$ref" : "#/definitions/designFileMetadata"
+          }
+        },
+        "DesignFileURL" : {
+          "type" : "string",
+          "position" : 1,
+          "description" : "url link for downloading the design files zip"
+        }
+      },
+      "description" : "A list of design file metadata entity."
+    },
+    "ApplicableEntity" : {
+      "type" : "object",
+      "properties" : {
+        "type" : {
+          "type" : "string",
+          "position" : 1,
+          "description" : "Class name of applicable object. e.g. wt.epm.EPMDocument"
+        },
+        "field" : {
+          "type" : "string",
+          "position" : 2,
+          "description" : "Name of the attribute of the object. Typically it will be \"id\". Some APIs may support other attribute. Refer to documentation of respective APIs."
+        },
+        "value" : {
+          "type" : "string",
+          "position" : 3,
+          "description" : "Value of the attribute mentioned in field."
+        }
+      },
+      "description" : "Conflict or Error object's identity information."
+    },
+    "RestMessage" : {
+      "type" : "object",
+      "required" : [ "severity", "text" ],
+      "properties" : {
+        "code" : {
+          "type" : "string",
+          "position" : 1,
+          "description" : "Conflict code in case of conflict situation."
+        },
+        "severity" : {
+          "type" : "string",
+          "position" : 2,
+          "description" : "Error or conflict"
+        },
+        "applicableEntities" : {
+          "type" : "array",
+          "position" : 3,
+          "description" : "Entities on which error or conflicts has occurred.",
+          "items" : {
+            "$ref" : "#/definitions/ApplicableEntity"
+          }
+        },
+        "resolutionOptions" : {
+          "type" : "array",
+          "position" : 4,
+          "description" : "Resolution Options in case of Overridable conflicts.",
+          "items" : {
+            "type" : "string"
+          }
+        },
+        "text" : {
+          "type" : "string",
+          "position" : 5,
+          "description" : "Error or conflict message."
+        }
+      },
+      "description" : "Error message entity"
+    },
+    "AttributeOIRInfo" : {
+      "type" : "object",
+      "properties" : {
+        "serverAssigned" : {
+          "type" : "boolean",
+          "position" : 1,
+          "description" : "True if Server assigned contraint is applied on attribute"
+        },
+        "immutable" : {
+          "type" : "boolean",
+          "position" : 2,
+          "description" : "True if non-Editable contraint is applied on attribute"
+        },
+        "pregenerated" : {
+          "type" : "boolean",
+          "position" : 3,
+          "description" : "True if pregenerated contraint is applied on the attribute"
+        },
+        "hidden" : {
+          "type" : "boolean",
+          "position" : 4,
+          "description" : "True if Hidden contraint is applied on attribute"
+        }
+      },
+      "description" : "Represents a OIR info of an attribute of softtype."
+    },
+    "FolderInfo" : {
+      "type" : "object",
+      "required" : [ "contextId", "name" ],
+      "properties" : {
+        "contextId" : {
+          "type" : "string",
+          "example" : "OR:wt.pdmlink.PDMLinkProduct:1234",
+          "position" : 1,
+          "description" : "Windchill ObjectIdentifier of context. This field is required for create folder in specified context."
+        },
+        "folderId" : {
+          "type" : "string",
+          "example" : "OR:wt.folder.SubFolder:3767962",
+          "position" : 2,
+          "description" : "Windchill ObjectIdentifier of folder in context. This field is required for create sub-folder in specified folder of provided context."
+        },
+        "name" : {
+          "type" : "string",
+          "position" : 3,
+          "description" : "Name of the folder which needs to be created."
+        },
+        "description" : {
+          "type" : "string",
+          "position" : 4,
+          "description" : "Description of a folder to be be created."
+        }
+      }
+    },
+    "EnumTypeResponse" : {
+      "type" : "object",
+      "required" : [ "display", "key" ],
+      "properties" : {
+        "display" : {
+          "type" : "string",
+          "description" : "Display name of the enumeration.",
+          "readOnly" : true
+        },
+        "abbreviatedDisplay" : {
+          "type" : "string",
+          "description" : "Abbreviated Display name of the enumeration.",
+          "readOnly" : true
+        },
+        "fullDisplay" : {
+          "type" : "string",
+          "description" : "Full Display name of the enumeration.",
+          "readOnly" : true
+        },
+        "shortDescription" : {
+          "type" : "string",
+          "description" : "Short Description of the enumeration.",
+          "readOnly" : true
+        },
+        "longDescription" : {
+          "type" : "string",
+          "description" : "Long Description of the enumeration.",
+          "readOnly" : true
+        },
+        "order" : {
+          "type" : "integer",
+          "format" : "int32",
+          "description" : "Order of the enumeration.",
+          "readOnly" : true
+        },
+        "defaultValue" : {
+          "type" : "boolean",
+          "description" : "Indicates if it's the default value of the enumeration.",
+          "readOnly" : true
+        },
+        "selectable" : {
+          "type" : "boolean",
+          "description" : "Indicates if it's selectable.",
+          "readOnly" : true
+        },
+        "stringValue" : {
+          "type" : "string",
+          "description" : "Complete String value of the enumeration.",
+          "readOnly" : true
+        },
+        "key" : {
+          "type" : "string",
+          "description" : "Short String value of the enumeration.",
+          "readOnly" : true
+        }
+      },
+      "description" : "Represents response of Get EnumeratedType request."
+    }
+  }
+}

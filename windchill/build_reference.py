@@ -286,6 +286,8 @@ def main():
             meta["id"], meta["id"], ver, c["EntitySet"], c["EntityType"], c["ComplexType"],
             c["Action"], c["Function"], meta.get("description", "")))
     w("")
+    w("For the older `/servlet/rest` Swagger API see [REST.md](REST.md); for how our VBA uses Windchill see `../usage-in-ww-tools.md`.")
+    w("")
     w("Tip: `PDM` is the conglomerate domain (Parts, Documents, CAD docs, BOM, etc., including "
       "this site's custom `LOCAL.*` types and attributes). The other domains are the focused "
       "per-area services; `PTC` holds the shared base types (`WindchillEntity`, etc.).")

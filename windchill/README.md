@@ -9,7 +9,7 @@ return" without calling the server.
 
 1. **Do not read the raw `*.xml` files whole.** `ChangeMgmt.xml` alone is 14 MB.
    Use `reference/` instead.
-2. Open `reference/INDEX.md`, pick the domain, then open only that one file
+2. Open `usage-in-ww-tools.md` if the task touches our VBA. Open `reference/INDEX.md` (OData) or `reference/REST.md` (REST), pick the domain, then open only that one file
    (`reference/<Domain>.md`, 1 to 85 KB each; all 21 total about 270 KB).
 3. Use `grep` across `reference/` to find things by name, for example
    `grep -rn "LOCALCUSTOM" windchill/reference`.
@@ -20,12 +20,15 @@ return" without calling the server.
 
 | Path | What it is |
 |---|---|
-| `rest-api.md` | What is known so far about the older `/servlet/rest` Swagger API |
+| `swagger.json` | Raw OpenAPI spec for the `/servlet/rest` API. Source of truth |
+| `usage-in-ww-tools.md` | **How our VBA calls Windchill**: read before editing any Windchill VBA |
+| `wrs-customization-hooks.js` | PTC server-side hook jsdoc (rarely needed) |
+| `build_rest_reference.py` | Regenerates `reference/REST.md` from `swagger.json` |
 | `odata.json` | Service catalog: domain id, name, description, **service root URL and version** |
 | `<Domain>.xml` | Raw OData `$metadata` for each domain. Source of truth, large |
 | `reference/INDEX.md` | One-row-per-domain summary with counts |
 | `reference/<Domain>.md` | Condensed, grep-friendly markdown generated from the XML |
-| `build_reference.py` | Regenerates `reference/` from the XML (stdlib only) |
+| `build_reference.py` | Regenerates the OData `reference/*.md` from the XML (stdlib only) |
 
 ## How the API is organized
 
@@ -84,17 +87,18 @@ Windchill exposes two separate APIs, and this folder covers both:
 
 | API | Base URL | Docs here |
 |---|---|---|
-| OData (WRS) | `/Windchill/servlet/odata/<ver>/<Domain>/` | `reference/`, raw `*.xml` |
-| Older REST endpoints (OAS 2.0) | `/Windchill/servlet/rest` | `rest-api.md` |
+| OData (WRS) | `/Windchill/servlet/odata/<ver>/<Domain>/` | `reference/<Domain>.md`, raw `*.xml` |
+| Older REST endpoints (OAS 2.0) | `/Windchill/servlet/rest` | `reference/REST.md`, raw `swagger.json` |
 
 The Swagger UI at `/Windchill/netmarkets/jsp/restapi/index.html` documents the
 second one only. It is not a view of the OData model. It includes site-specific
-endpoints (for example the `Felco Web Services` tag).
+endpoints (the `Felco Web Services` group, `/fsi/apps/...`). `swagger.json` has 42
+operations; regenerate `reference/REST.md` with `python3 windchill/build_rest_reference.py`.
 
-**Status:** only the tag list and four operations were captured, from a saved
-copy of the page (see `rest-api.md`). The full spec is not in the repo yet. The
-page loads it from `https://windchill.fcpm.biz/Windchill/servlet/rest/swagger.json`.
-That host is internal, so cloud sessions cannot fetch it. From a machine on the
-network, open that URL in a browser, save the JSON as `windchill/swagger.json`,
-and commit it. A future session can then condense it the same way as the OData
-metadata.
+**Which one does our code use?** See `usage-in-ww-tools.md`. Currently the VBA
+uses only the REST API.
+
+## Other files
+
+- `wrs-customization-hooks.js`: PTC's jsdoc for server-side WRS customization
+  hooks, cleaned of HTML. Only relevant for server-side extensions; grep, do not read whole.

@@ -1,0 +1,51 @@
+# How ww-tools uses Windchill
+
+Read this before changing any VBA that talks to Windchill. Facts below were
+checked against `swagger.json` and the code on 2026-12-21.
+
+## Short answer: it uses the REST API only
+
+`ww-tools/production-engineering-schedule/WindchillObject.cls` declares OData
+constants (`M_URL_WINDCHILL_ODATA`, `M_URL_WINDCHILL_DOCMGMT`) but **no code
+calls them**. Every request goes to the REST base `.../Windchill/servlet/rest`
+(see `reference/REST.md`). The "mix" is only a naming one: the REST
+`/search/objects` endpoint takes an OData-style `$filter` string.
+
+Known defect: `M_URL_WINDCHILL_DOCMGMT` builds `.../odata//v5/DocMgmt` (double
+slash) because the base already ends in `/`. Harmless today since it is unused.
+The real DocMgmt URL is in `odata.json`.
+
+## Calls made
+
+| VBA | HTTP | Endpoint | Notes |
+|---|---|---|---|
+| `get_OID` (via `get_windchill_data`) | GET | `/search/objects?$filter=name eq '<doc>'&typeId=wt.doc.WTDocument` | `$filter` and `typeId` are both required by the spec. Reads `items(1).id` from the JSON |
+| `SearchObjects` / `GetFolderUrlByOrderNumber` | GET | `/search/objects?$filter=name eq '<order>'&typeId=wt.folder.SubFolder` | Returns first match's `id`, then builds a Windchill UI info-page URL |
+| `WW_Tools_Lib.bas` download | GET | `/files/downloadDoc/{oid}/{filename}` | OID comes from the search above |
+| `get_CSRF_nonce` | GET | `/security/csrf` | Unused ("Future use"). Needed only if POST/PUT/DELETE calls are added |
+
+All calls are synchronous `MSXML2.XMLHTTP` GETs and the code sets no auth header.
+How they authenticate (probably the user's Windows/SSO session) is not visible
+in the repo; confirm before changing anything auth-related.
+
+## Naming convention the code relies on
+
+For order number `N`: PC engineering customer release `N`+`E`, production release
+`N`+`ER`; ME engineering `N`+`M` and `N`+`MR`. Files downloaded are
+`<name>.xlsm`. Documents are found by `name`, so a missing or renamed document
+returns an empty OID silently (there is a `TODO: Deal with no items found`).
+
+## Things to know before editing
+
+- `/search/objects` supports `$filter` on `number` or `name`, plus `$select`,
+  `navigationCriteria`, and `queryLimit`. `queryLimit` is not used, so the full
+  match list comes back although only item 1 is read. Nothing in
+  the code guarantees the name is unique (for example across containers), so
+  "first item" is not guaranteed to be the one you want. Without
+  `navigationCriteria` the spec says the latest version is returned.
+- The `$filter` value is not URL-encoded by the VBA. Order numbers are safe;
+  names containing `&`, `#`, `+` or spaces would break the query.
+- `UrlEncodeForOid` only escapes `%`, `:` and space.
+- Callers: `production-engineering-schedule/WW_Tools_Lib.bas` (download of release
+  files) and `production-order-entry/prodeng-order-entry.bas` (folder link).
+  Note the class lives in the schedule tool but is also instantiated from order-entry.
