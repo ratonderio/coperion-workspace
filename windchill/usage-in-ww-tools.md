@@ -93,3 +93,43 @@ encoded, exactly as the VBA does) and `curl -L`, authenticated:
 - Not tested: whether a wrong `filename` still downloads (the spec says the
   filename only matters through the content proxy), documents with several
   attachments, or any write call.
+
+## Check-out, replace file, check-in (verified 2026-12-21)
+
+Done on a real document (`1100601119E`, A.1) from the user's computer with
+`examples/wc_doc_checkout_checkin.py`. This is **OData** (`/servlet/odata/v7/DocMgmt`),
+not the `/servlet/rest` API: the REST swagger has no check-out or check-in
+endpoints. Use `odata.json` for the version of each domain (DocMgmt is `v7`;
+`WindchillObject.cls` hard-codes `v5`, which was not tested).
+
+Sequence that worked, all POST unless noted, every write sends the CSRF header
+from `GET .../v5/PTC/GetCSRFToken()` on the same cookie session:
+
+1. `Documents('<oid>')/PTC.DocMgmt.CheckOut` body `{"CheckOutNote": "..."}`.
+   Returns a **new working-copy OID**; use it for everything that follows. State
+   becomes "Working copy, checked-out to you".
+2. `DELETE Documents('<working oid>')/PrimaryContent` (204). Needed to replace a file:
+   upload stage 3 with `PrimaryContent: true` on a document that already has one
+   fails with `400 Can not add more than one primary content to the object`.
+   This touches only the working copy; `UndoCheckOut` discards it.
+3. Upload, three stages (PTC's documented protocol; verified):
+   - `.../PTC.DocMgmt.UploadStage1Action` `{"NoOfFiles":1}` -> `StreamIds`, `FileNames`, `MasterUrl`, `ReplicaUrl`.
+   - POST multipart to `ReplicaUrl` (same host, `/servlet/WindchillGW/...`): parts in order
+     `Master_URL`, `CacheDescriptor_array` = `<streamId>:<FileNames[0]>:<streamId>;`, then the
+     file part named by the stream ID. Returns `contentInfos[]` (`streamId`, `fileSize`, `encodedInfo`).
+   - `.../PTC.DocMgmt.UploadStage3Action` `{"ContentInfo":[{StreamId, EncodedInfo, FileName, PrimaryContent:true, MimeType, FileSize}]}` -> 201.
+4. `.../PTC.DocMgmt.CheckIn` `{"CheckInNote": "...", "KeepCheckedOut": true}` -> 200, new
+   iteration **A.2** saved, **still checked out**, and a **new working-copy OID** is returned.
+5. Final `.../PTC.DocMgmt.CheckIn` with `"KeepCheckedOut": false` on that new OID ->
+   "Checked in", version **A.3**.
+
+Results and gotchas:
+- `KeepCheckedOut` **is supported** through the API. Each check-in makes an iteration, so
+  keep-then-final produced two (A.2 and A.3) with identical content.
+- Content verified by SHA-256: the server copy equals the local file byte for byte, and
+  differs from the old A.1.
+- The checked-in OID changes on every check-out/check-in. Re-run the name search to get the current one.
+- Metadata changes too: "last modified by" became the user who checked in, not the previous editor.
+- Never tested: `UndoCheckOut`, checking out a document someone else holds, lifecycle-state
+  restrictions on check-in, multi-file documents, and `$batch` (a PTC Community post shows
+  CheckOut, content and CheckIn in one changeset).
