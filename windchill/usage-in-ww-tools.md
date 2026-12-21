@@ -73,4 +73,23 @@ returns an empty OID silently (there is a `TODO: Deal with no items found`).
   Only the `name` filter was tested. Do not assume `number` matching is
   case-insensitive.
 - The `id` (`OR:wt.epm.EPMDocument:<n>`) is the value `/files/downloadDoc/{oid}/{filename}`
-  and `BuildWindchillInfoPageUrl` expect. Download was not tested.
+  and `BuildWindchillInfoPageUrl` expect.
+
+### Downloads (verified 2026-12-21)
+
+`GET /files/downloadDoc/{oid}/{filename}` with the OID passed raw (colons not
+encoded, exactly as the VBA does) and `curl -L`, authenticated:
+
+| Item | Search | Download result |
+|---|---|---|
+| Drawing `20486271-01.dwg` | `typeId=wt.epm.EPMDocument`, id `OR:wt.epm.EPMDocument:995511516` | 200, 3,057,860 bytes, `image/vnd.dwg`, file header `AC1015` (AutoCAD 2000 DWG) |
+| Production release `1100102863ER` | `typeId=wt.doc.WTDocument`, id `OR:wt.doc.WTDocument:996512904` | 200, 135,999 bytes, `application/vnd.ms-excel.sheet.macroenabled.12`, zip header `PK` |
+
+- The release sheet document is a custom type
+  (`...LOCAL.CUSTOM.KnowDocument|local.spg.PAC5.EngKnowDoc`), number `20485718`,
+  name `1100102863ER`, state `In Draft`, version `A.2`. The `.xlsm` file name in the
+  URL (`<name>.xlsm`, as `WW_Tools_Lib.bas` builds it) worked. Note the document
+  `number` (20485718) is not the order number; the order number is in the `name`.
+- Not tested: whether a wrong `filename` still downloads (the spec says the
+  filename only matters through the content proxy), documents with several
+  attachments, or any write call.
