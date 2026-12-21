@@ -55,3 +55,22 @@ returns an empty OID silently (there is a `TODO: Deal with no items found`).
 - Callers: `production-engineering-schedule/WW_Tools_Lib.bas` (download of release
   files) and `production-order-entry/prodeng-order-entry.bas` (folder link).
   Note the class lives in the schedule tool but is also instantiated from order-entry.
+
+## Verified live responses (2026-12-21, run from the user's computer)
+
+`GET /search/objects` with `$filter=name eq '20486271-01.dwg'` and
+`typeId=wt.epm.EPMDocument` (a CAD drawing) returned exactly one item.
+
+- Default response has only `id` and `typeId`:
+  `{"items":[{"id":"OR:wt.epm.EPMDocument:995511516","typeId":"WCTYPE|wt.epm.EPMDocument|LOCAL.DEFAULT.DefaultEPMDocument"}]}`
+  This matches what the VBA reads (`items(1).id`).
+- Adding `$select=name,number,version,state` adds an `attributes` object:
+  `number "20486271-01.DWG"`, `name "20486271-01.dwg"`, `state "In Work"`, `version "A.1"`.
+- Use the right `typeId` for what you search: release forms are
+  `wt.doc.WTDocument`; drawings and other CAD files are `wt.epm.EPMDocument`.
+  A WTDocument search will not find a drawing.
+- The `number` is upper-case (`.DWG`) while `name` is lower-case (`.dwg`).
+  Only the `name` filter was tested. Do not assume `number` matching is
+  case-insensitive.
+- The `id` (`OR:wt.epm.EPMDocument:<n>`) is the value `/files/downloadDoc/{oid}/{filename}`
+  and `BuildWindchillInfoPageUrl` expect. Download was not tested.
