@@ -48,7 +48,7 @@ its control layout and images.
 | --- | --- |
 | `order-review` | Order review forms (EE and ME). Mostly saves a copy of the completed form to the appropriate network folder. |
 | `production-engineering-manager` | "Front end" for manually updating SQL fields used for tracking. Overlaps with some functionality in the production engineering schedule. |
-| `production-engineering-schedule` | Each engineer's personal schedule. Includes the approval and certified date dashboard, order comments, scripts that generate email templates, scripts that download associated order files, and add/delete entry and history. |
+| `production-engineering-schedule` | Each engineer's personal schedule. Includes the approval and certified date dashboard, order comments, scripts that generate email templates, scripts that download associated order files, and add/delete entry and history. Sheet layouts, column maps and cleanup candidates are in its own `README.md`; read that before writing subs against it. |
 | `production-order-entry` | Entry of new orders and assignment to engineers, plus change orders and their emails. This is where orders are inserted into the `Prod_Eng` SQL table. |
 | `scheduler-status` | What orders each scheduler has, with comments and associated dates. |
 | `scheduling-tool` | Used by schedulers to email the engineering manager their intended schedule for new orders and announce that orders need assignment. |
