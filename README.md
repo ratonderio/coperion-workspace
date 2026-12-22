@@ -14,7 +14,7 @@ newer approaches (for example Windchill OData) as these tools are modernized.
 ```
 coperion-workspace/
 ├── windchill/   OData metadata for Windchill (XML + odata.json)
-└── ww-tools/    Exported VBA workbooks, one folder per tool
+└── ww-tools/    Exported VBA workbooks, one folder per tool, plus sql-tables.md (PAC1CPE tables and columns)
     ├── order-review/
     ├── production-engineering-manager/
     ├── production-engineering-schedule/
