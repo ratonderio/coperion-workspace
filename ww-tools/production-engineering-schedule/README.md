@@ -53,8 +53,8 @@ numbers and employee names and emails. The layouts below are transcribed from th
   row and initials case bugs, the certified email's discipline, and the old file server paths.
   The owner tested it: approval checkboxes, history, certified email and the PO text search work.
   Get Documents downloaded, but into the OneDrive Documents folder.
-- **Seventh pass (2026-12-23):** Get Documents now saves to `<profile>\Documents\Orders`, asks before replacing a
-  file, and an approval reminder with no recorded date no longer says `12:00:00 AM`.
+- **Seventh pass (2026-12-23):** Get Documents saves to `Documents\Orders` for the developer account, asks before
+  replacing files, and an approval reminder with no recorded date no longer says `12:00:00 AM`.
   **This last change has not been compiled or run.**
 
 Still missing:
@@ -495,11 +495,12 @@ to build a change-order email.
 ## Windchill touchpoints
 
 - `Order_Details` "Get Documents" -> `get_documents` -> `download_release_forms` -> `WindchillObject`.
-  Documents land in `<order> - <customer>\` under `%USERPROFILE%\Documents\Orders` when that folder exists, otherwise
-  under the redirected Documents folder (OneDrive). An existing folder that starts with the order number is reused.
-  An existing file is never replaced without asking (overwrite, save under another name, or skip). Release forms are
-  fetched into `%TEMP%\WW_Tools_Download\` first. The Add/Delete download to the tools cache still overwrites.
-  The old folder choice tested for the user name `purdon-jos`, but that account logs in as `jpurdon`.
+  Documents land in `<order> - <customer>\` under the user's Documents folder (redirected to OneDrive where that is
+  set up). The developer account (`jpurdon` / `purdon-jos`) uses `%USERPROFILE%\Documents\Orders` instead
+  **[owner]**. An existing folder that starts with the order number is reused. When files already exist, the first
+  clash asks once: keep all (new copies are numbered `(2)`, existing files untouched), overwrite all, or ask
+  about each file. Release forms are fetched into `%TEMP%\WW_Tools_Download\` first. The Add/Delete download to
+  the tools cache still overwrites.
 - Release form names: customer `<order>E`, production `<order>ER` for PC; `<order>M` / `<order>MR` for ME.
   Confirmed by the owner (E/ER and M/MR).
   See `windchill/usage-in-ww-tools.md`.

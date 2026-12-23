@@ -98,6 +98,13 @@ Global download_directory As String
 'Requires importing the WW_User class from WW reference libraries
 Global current_ww_user As WW_User
 
+'What to do about files that already exist, chosen once per Get Documents run
+Private Const CONFLICT_NOT_ASKED As Long = 0
+Private Const CONFLICT_KEEP_ALL As Long = 1
+Private Const CONFLICT_OVERWRITE_ALL As Long = 2
+Private Const CONFLICT_ASK_EACH As Long = 3
+Private conflict_choice As Long
+
 'REQUIRES REFERENCES:
 'Microsoft ActiveX Data Objects 6.1 Library
 'Provide sql connection string (See constants at top of module), sql query, and the range to copy to
@@ -191,6 +198,8 @@ Public Sub get_documents(order_number As String)
     'Folder for this order's documents: "<order number> - <customer name>" in the user's Documents folder
     Dim order_folder As String: order_folder = get_order_download_folder(order_number)
 
+    conflict_choice = CONFLICT_NOT_ASKED
+
     'Passing the folder sets the global download_directory used by the downloads below
     download_release_forms order_number, ScheduleWS.Range("AJ2"), prod_release_success, cust_release_success, order_folder, _
                            prod_release_skipped, cust_release_skipped
@@ -207,6 +216,10 @@ Public Sub get_documents(order_number As String)
     messageText = messageText & "Production Order: " & download_status(prod_eng_order_success, prod_eng_order_skipped) & vbNewLine
     messageText = messageText & "Engineering Order Review: " & download_status(eng_order_review_success, eng_order_review_skipped) & vbNewLine
     messageText = messageText & vbNewLine & "Saved to: " & order_folder
+    If conflict_choice = CONFLICT_KEEP_ALL Then
+        messageText = messageText & vbNewLine & vbNewLine & "Your existing files were kept. The new copies are numbered, e.g. (2)."
+    End If
+    conflict_choice = CONFLICT_NOT_ASKED
 
     MsgBox messageText
 
@@ -214,7 +227,7 @@ End Sub
 
 'Get (and create if needed) the folder that an order's documents are saved to.
 'Format is "<order number> - <customer name>", e.g. "1100102628 - ADJUVANTS LTD".
-'Located in <profile>\Documents\Orders when that folder exists, otherwise in the user's Documents folder
+'Located in the user's Documents folder; the developer account uses <profile>\Documents\Orders
 'Returns the folder path with a trailing backslash
 Public Function get_order_download_folder(ByVal order_number As String) As String
 
@@ -222,13 +235,16 @@ Public Function get_order_download_folder(ByVal order_number As String) As Strin
     Dim customer_name As String: customer_name = sanitize_folder_name(get_customer_name(order_number))
     If LenB(customer_name) > 0 Then folder_name = order_number & " - " & customer_name
 
-    'Go by the folder, not the user name: the login name (jpurdon) can differ from the profile
-    'folder name (C:\Users\purdon-jos). SpecialFolders follows redirection, so the fallback is the
-    'real Documents folder even when OneDrive has moved it.
-    Dim root_folder As String: root_folder = Environ$("USERPROFILE") & "\Documents\Orders"
-    If LenB(Dir$(root_folder, vbDirectory)) = 0 Then
-        root_folder = CreateObject("WScript.Shell").SpecialFolders("MyDocuments")
-    End If
+    'The developer account keeps order folders in Documents\Orders; everyone else gets their Documents
+    'folder. Both login spellings are listed, as in IsDeveloperAccount (ThisWorkbook).
+    Dim root_folder As String
+    Select Case LCase$(Environ$("USERNAME"))
+        Case "jpurdon", "purdon-jos"
+            root_folder = Environ$("USERPROFILE") & "\Documents\Orders"
+        Case Else
+            'SpecialFolders follows folder redirection (e.g. OneDrive) so this is the real Documents location
+            root_folder = CreateObject("WScript.Shell").SpecialFolders("MyDocuments")
+    End Select
 
     'Reuse a folder already made for this order, even if the customer part of its name differs
     If LenB(Dir$(root_folder & "\" & folder_name, vbDirectory)) = 0 Then
@@ -281,7 +297,38 @@ Private Function save_document(ByVal source_path As String, ByVal target_path As
 End Function
 
 'target_path if nothing is there yet, otherwise whatever the user picks. Empty string = skip the file.
+'The first clash of a run asks how to treat all of them.
 Private Function choose_save_path(ByVal target_path As String) As String
+
+    If Not file_exists(target_path) Then
+        choose_save_path = target_path
+        Exit Function
+    End If
+
+    If conflict_choice = CONFLICT_NOT_ASKED Then
+        'Esc or the X button counts as Cancel, which leads to the per file question
+        Select Case MsgBox("This order already has files in the folder, for example:" & vbNewLine & target_path & _
+                           vbNewLine & vbNewLine & _
+                           "Yes = keep all (save each new copy under a numbered name)" & vbNewLine & _
+                           "No = overwrite all" & vbNewLine & _
+                           "Cancel = ask me about each file", _
+                           vbYesNoCancel Or vbQuestion Or vbDefaultButton1, "Files already exist")
+            Case vbYes: conflict_choice = CONFLICT_KEEP_ALL
+            Case vbNo: conflict_choice = CONFLICT_OVERWRITE_ALL
+            Case Else: conflict_choice = CONFLICT_ASK_EACH
+        End Select
+    End If
+
+    Select Case conflict_choice
+        Case CONFLICT_KEEP_ALL: choose_save_path = next_free_path(target_path)
+        Case CONFLICT_OVERWRITE_ALL: choose_save_path = target_path
+        Case Else: choose_save_path = ask_about_file(target_path)
+    End Select
+
+End Function
+
+'Overwrite, rename or skip a single existing file. Empty string = skip it.
+Private Function ask_about_file(ByVal target_path As String) As String
 
     Dim answer As VbMsgBoxResult
     Dim chosen_path As Variant
@@ -304,7 +351,7 @@ Private Function choose_save_path(ByVal target_path As String) As String
         If VarType(chosen_path) <> vbBoolean Then target_path = chosen_path
     Loop
 
-    choose_save_path = target_path
+    ask_about_file = target_path
 
 End Function
 
