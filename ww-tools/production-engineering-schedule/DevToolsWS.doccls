@@ -35,13 +35,3 @@ Private Sub update_cell_validation(input_range As Range, column_list As String)
     input_range.Validation.Add xlValidateList, xlValidAlertStop, xlBetween, column_list
 
 End Sub
-
-Sub update_password()
-
-    Dim testin As WW_User
-    
-    Set testin = New WW_User
-    
-    testin
-    
-End Sub

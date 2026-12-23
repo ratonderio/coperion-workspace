@@ -114,13 +114,6 @@ Sub get_sql_recordset(sql_connection_string As String, sql_query As String, sql_
     
 End Sub
 
-'Test get sql recordset subroutine
-Sub test_get_sql_recordset()
-
-    get_sql_recordset PAC1CPE_CONNECTION_STRING, "SELECT * FROM WW_Tools", AddDeleteSupplementWS.Range("BB2")
-    
-End Sub
-
 'TODO
 'Pass in a collection of sql query strings and the target worksheet to paste
 Public Sub get_SQL_by_query_list(ByVal sql_string_collection As Collection, ByRef target_worksheet As Worksheet)
@@ -559,245 +552,6 @@ Sub get_sap_object()
 End Sub
 
 
-'====================================
-'NOTE:TEMP TEST
-'====================================
-Sub testgetbom()
-    AddDeleteInfoWS.Range("O2:Q100").ClearContents
-    get_BOM "W139854.B20", AddDeleteInfoWS, "O", 2
-End Sub
-
-Sub collect_boms()
-
-    Dim order_lines As Collection: Set order_lines = New Collection
-    Dim ord_line As Variant
-    
-    For Each ord_line In Split(AddDeleteEntryWS.Range("G3"), ",")
-        order_lines.Add (Trim$(ord_line))
-    Next ord_line
-    
-    Dim iter As Long
-    For iter = 1 To order_lines.Count
-        get_sql_recordset PAC1CPE_CONNECTION_STRING, _
-                            "SELECT Material from Prod_Eng where Order_Num = '" & _
-                                AddDeleteEntryWS.Range("B2") & _
-                                "' AND Line_Num = '" & order_lines(iter) & "'", _
-                            AddDeleteInfoWS.Range("D" & iter)
-        
-        get_BOM AddDeleteInfoWS.Range("D" & iter), AddDeleteInfoWS, "E", 1
-        Stop
-    Next iter
-    Stop
-    'order_lines
-
-End Sub
-
-Public Sub get_BOM(material_number As String, worksheet_input As Worksheet, start_column As String, start_row As Long)
-    
-    Dim bom_sap_object As sap_object: Set bom_sap_object = New sap_object
-    Dim bom_sap_session As GuiSession: Set bom_sap_session = bom_sap_object.sap_session
-    Dim bom_sap_main_window As GuiMainWindow: Set bom_sap_main_window = bom_sap_object.SAP_MainWindow
-        
-    'SAP Function - Start the BOM
-    bom_sap_session.StartTransaction "CS03"
-    bom_sap_main_window.FindByName("RC29N-MATNR", "GuiCTextField").Text = material_number
-    bom_sap_main_window.SendVKey (V_Enter)
-    
-    Dim max_rows As Long: max_rows = find_max_sap_bom_row(bom_sap_session)
-    Dim visible_rows As Long: visible_rows = find_visible_sap_rows(bom_sap_session)
-
-    Dim row_iter As Long: row_iter = 0
-    For row_iter = 0 To max_rows
-    
-        Dim cs03_table_control As GuiTableControl: Set cs03_table_control = get_table_control(bom_sap_session)
-    
-        If (row_iter > 0 And row_iter Mod visible_rows = 0) Then
-            cs03_table_control.VerticalScrollbar.Position = row_iter
-            Set cs03_table_control = get_table_control(bom_sap_session)
-        End If
-        
-        Dim cs03_table_row As GuiTableRow: Set cs03_table_row = cs03_table_control.GetAbsoluteRow(row_iter)
-        
-        On Error GoTo ErrorHandler
-        
-        worksheet_input.Range(start_column & row_iter + start_row).Value = cs03_table_row.Item(2).Text
-        worksheet_input.Range(Chr$(Asc(start_column) + 1) & row_iter + start_row).Value = cs03_table_row.Item(3).Text
-        worksheet_input.Range(Chr$(Asc(start_column) + 2) & row_iter + start_row).Value = cs03_table_row.Item(4).Text
-    
-    Next row_iter
-    
-EndTable:
-
-    bom_sap_session.EndTransaction
-    Exit Sub
-
-ErrorHandler:
-    If Err.Number = 614 Then GoTo EndTable Else: Resume Next
-    
-End Sub
-
-
-'Find the available SAP BOM rows
-Function find_max_sap_bom_row(ByRef sap_session As GuiSession) As Long
-
-    find_max_sap_bom_row = sap_session.FindById("wnd[0]/usr/tabsTS_ITOV/tabpTCMA/ssubSUBPAGE:SAPLCSDI:0152/tblSAPLCSDITCMAT").RowCount
-    
-End Function
-
-'Find the visible rows available in the GuiSession object
-Function find_visible_sap_rows(ByVal sap_session As GuiSession) As Long
-
-    find_visible_sap_rows = sap_session.FindById("wnd[0]/usr/tabsTS_ITOV/tabpTCMA/ssubSUBPAGE:SAPLCSDI:0152/tblSAPLCSDITCMAT").VisibleRowCount
-
-End Function
-
-
-Function get_table_control(ByRef sap_session As GuiSession) As GuiTableControl
-
-    Set get_table_control = sap_session.FindById("wnd[0]/usr/tabsTS_ITOV/tabpTCMA/ssubSUBPAGE:SAPLCSDI:0152/tblSAPLCSDITCMAT")
-
-End Function
-
-
-'====================================
-'NOTE:TEMP TEST
-'====================================
-Sub test_bom_import()
-    
-    import_bom_from_workbook "C:\Users\j.purdon\Desktop\Shortcuts\WIP\BOM Examples\W147585.B01.xls", AddDeleteInfoWS, "S", 2
-
-End Sub
-
-
-'This sub assumes AutoCAD Electrical BOM to file export format, or solidworks export format
-Sub import_bom_from_workbook(workbook_name As String, write_worksheet As Worksheet, start_write_column As String, start_write_row As Long)
-    
-    'Dimension and set new RegExp object
-    Dim Material_Regex As RegExp: Set Material_Regex = New RegExp
-    'Regex matching pattern - WW Material Numbers
-    Material_Regex.Pattern = "[vVwW]\d{6}\.?[aAbB]\d{2}"
-    'Match multiple when executing and add to collection
-    Material_Regex.Global = True
-    Material_Regex.IgnoreCase = True
-    
-    'Prevent application from performing any graphical updates
-    Application.DisplayAlerts = False
-    Application.ScreenUpdating = False
-      
-    'Workbook to be opened; Dimension and assign upon opening the workbook
-    Dim import_workbook As Workbook: Set import_workbook = Application.Workbooks.Open(workbook_name)
-    'Grab the first active sheet for object assignment
-    Dim import_worksheet As Worksheet: Set import_worksheet = import_workbook.ActiveSheet
-    'What row has the header fields, it is different between AutoCAD and Solidworks
-    Dim header_row As Long: header_row = IIf(import_worksheet.Range("A1") = "PART LIST", 2, 1)
-    'The material number column that will be written to
-    Dim material_column As String: material_column = start_write_column
-    'The description column that will be written to
-    Dim description_column As String: description_column = Chr$(Asc(start_write_column) + 1)
-    'The quantity column that will be written to
-    Dim quantity_column As String: quantity_column = Chr$(Asc(start_write_column) + 2)
-    'Last column in the workbook that has any values
-    Dim last_column As Long: last_column = import_worksheet.Cells.Find("*", SearchOrder:=xlByColumns, SearchDirection:=xlPrevious).Column
-            
-    'Iterate over all the columns with values in the imported notebook
-    Dim current_column As Long
-    For current_column = 1 To last_column
-        'MatchCollection to hold the results of RegExp execution
-        Dim material_number_collection As MatchCollection
-        Dim material_number As String
-        Dim material_number_iter As Long
-        Dim last_row As Long
-        
-        'Select the column header field, trim and convert to Ucase for select case
-        Select Case Trim(UCase(import_worksheet.Cells(header_row, current_column).Value))
-            'If the column header name is part number (solidworks) or material (autocad) then
-            Case "PART NUMBER", "MATERIAL"
-                'find the last row of the imported notebook
-                last_row = import_worksheet.Cells.Find("*", SearchOrder:=xlByRows, SearchDirection:=xlPrevious).Row
-                'Iterate through each material number in the column and execute regex on the value
-                'to ensure the part number is formatted correctly.
-                For material_number_iter = 1 To last_row - header_row
-                    material_number = import_worksheet.Cells(material_number_iter + header_row, current_column)
-                    
-                    'If there is an S - and W - for different part numbers per facility Sabetha/Whitewater
-                    'Only grab the last match for a properly formatted material number
-                    Set material_number_collection = Material_Regex.Execute(material_number)
-                    write_worksheet.Cells(start_write_row + material_number_iter - 1, material_column) = _
-                                                material_number_collection(material_number_collection.Count - 1)
-                Next material_number_iter
-            'Both AutoCAD and SolidwWorks have the description field labeled "description"
-            Case "DESCRIPTION"
-                With import_worksheet
-                    .Range(.Cells(header_row + 1, current_column), _
-                           .Cells(header_row + 501, current_column)).Copy
-                End With
-                With write_worksheet
-                    .Range(.Cells(start_write_row, description_column), _
-                           .Cells(start_write_row + 500, material_column)).PasteSpecial Paste:=xlPasteValues
-                End With
-            'Slight variation, QTY. for solidworks, QTY for autocad
-            Case "QTY.", "QTY"
-                With import_worksheet
-                    .Range(.Cells(header_row + 1, current_column), _
-                           .Cells(header_row + 501, current_column)).Copy
-                End With
-                With write_worksheet
-                    .Range(.Cells(start_write_row, quantity_column), _
-                           .Cells(start_write_row + 500, material_column)).PasteSpecial Paste:=xlPasteValues
-                End With
-        End Select
-        
-    Next
-    
-    'Close the imported workbook
-    import_workbook.Close
-    
-    'Allow graphical updates to continue
-    Application.DisplayAlerts = True
-    Application.ScreenUpdating = True
-    
-End Sub
-
-'Write to AddDeleteSupplementWS.Range("AA1")
-Sub check_cache_button_press()
-    
-    AddDeleteSupplementWS.Range("AA1:AA10000").ClearContents
-    check_cache AddDeleteSupplementWS, "AA", 1
-
-End Sub
-
-Sub check_cache(write_worksheet As Worksheet, start_column As String, start_row As Long)
-    
-    Dim cache_folder_path As String
-    Dim file_name As String
-    Dim row_iter As Integer
-
-    ' Use GetSetting to retrieve the path
-    ' Replace "YourDefaultPath" with a default path if the setting might not exist
-    cache_folder_path = GetSetting("WW_Tools", "Directories", "Local WW Cache", Environ$("localappdata") & "\WW_Tools\Tools Cache")
-
-    ' Check if the path is valid
-    If Dir(cache_folder_path, vbDirectory) = "" Then
-        MsgBox "Cache folder path not found.", vbExclamation
-        Exit Sub
-    End If
-    
-    write_worksheet.Cells(start_row, start_column).Value = cache_folder_path
-    
-    row_iter = start_row + 1 ' Starting row
-
-    ' List all files in the directory
-    file_name = Dir(cache_folder_path & "\*.*") ' Change *.* to a specific file type if needed
-    Do While file_name <> ""
-        ' Create hyperlinks in Excel
-        write_worksheet.Hyperlinks.Add Anchor:=write_worksheet.Cells(row_iter, start_column), _
-                                        Address:=cache_folder_path & "\" & file_name, TextToDisplay:=file_name
-        row_iter = row_iter + 1
-        file_name = Dir
-    Loop
-
-End Sub
-
 'Clear out local user cache
 'Open, Parts, and Shipped xls files will be the only remaining files
 Sub clear_cache()
@@ -833,7 +587,6 @@ End Sub
 Sub clear_cache_button_press()
 
     clear_cache
-    check_cache_button_press
 
 End Sub
 
@@ -841,15 +594,16 @@ Sub hide_worksheets()
 
     'Another thing that might be doable is just marking some cell on every
     'worksheet that indicates whether it should typically be hidden or not
-    hide_worksheet AddDeleteInfoWS
-    hide_worksheet AddDeleteKPIsWS
-    hide_worksheet AddDeleteSupplementWS
     hide_worksheet FullDatabaseDumpWS
     hide_worksheet QueryResultsWS
     hide_worksheet QueryResults2WS
     hide_worksheet DevToolsWS
     hide_worksheet SAP_DescriptionsUpdateWS
 
+    'Email text read by EmailTemplates.bas; users do not normally edit it
+    hide_worksheet EmailTemplatesWS
+    'KPI report filled in by GetOrderCount; it must stay visible (this also un-hides a very hidden sheet)
+    If OrderCountWS.Visible <> xlSheetVisible Then OrderCountWS.Visible = xlSheetVisible
 
 End Sub
 

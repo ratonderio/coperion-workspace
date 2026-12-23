@@ -656,7 +656,11 @@ Sub Notes_By_Order()
         ClrRange.ClearContents
         ClrRange.CopyFromRecordset oRs
         
-        'Scheduler Notes
+        'Scheduler Notes: the first recordset is used up by now, so this needs its own query.
+        'DATALENGTH works whether comments is a varchar or a text column.
+        oRs.Close
+        oRs.Source = "SELECT datestamp, comments FROM cpe_scheduling WHERE orderno=" & Ord & " AND DATALENGTH(comments) > 0 ORDER BY datestamp"
+        oRs.Open
         LaterNotesWS.Range("O20").CopyFromRecordset oRs
         
         oRs.Close

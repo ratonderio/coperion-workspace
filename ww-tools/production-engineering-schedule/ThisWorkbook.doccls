@@ -12,6 +12,10 @@ Private Sub Workbook_Open()
     'Get current username
     thisUser = Trim$(Environ$("Username"))
 
+    'Helper sheets are hidden for everyone but the developer. Done before the database work
+    'so that a failed connection does not leave them on show.
+    If Not IsDeveloperAccount(thisUser) Then WW_Tools_Lib.hide_worksheets
+
     'Create connection, define connection string and open
     'Connect to PAC1CPE Database
     Set oCon = New ADODB.connection
@@ -65,6 +69,13 @@ Private Sub Workbook_Open()
     WW_Tools_Lib.update_user_registry False
 
 End Sub
+
+'The developer keeps every sheet visible. The account can appear in either login format.
+Private Function IsDeveloperAccount(ByVal loginName As String) As Boolean
+    Select Case LCase$(loginName)
+        Case "jpurdon", "purdon-jos": IsDeveloperAccount = True
+    End Select
+End Function
 
 'True if the AE3 lookup returned a real user (it returns N/A, an error or blank when there is no match)
 Private Function IsUserFound(ByVal lookupResult As Variant) As Boolean

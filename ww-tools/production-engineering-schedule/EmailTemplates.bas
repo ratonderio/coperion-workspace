@@ -137,9 +137,11 @@ End Sub
 ' Template sheet
 ' ---------------------------------------------------------------------------
 
-'Shows the template sheet (assign to a button).
+'Shows the template sheet (assign to a button). It is hidden on open, so un-hide it first.
 Public Sub ShowEmailTemplates()
-    TemplateSheet().Activate
+    Dim ws As Worksheet: Set ws = TemplateSheet()
+    ws.Visible = xlSheetVisible
+    ws.Activate
 End Sub
 
 Public Sub RestoreApprovalTemplate()
