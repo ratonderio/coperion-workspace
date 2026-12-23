@@ -42,7 +42,7 @@ Public Sub GetOrderCount()
 
     On Error GoTo ErrorHandler
 
-    Set ws = ThisWorkbook.Worksheets("Order Count")
+    Set ws = OrderCountWS
     Set output_range = ws.Range("B6")
 
     ' Validate input dates

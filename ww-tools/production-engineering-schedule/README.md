@@ -80,8 +80,8 @@ matched to a tab only by similarity of name are **[inferred]**.
 | Full Database Dump | `FullDatabaseDumpWS` | Scratch: six tables for one order, side by side (see Order_Details). | Yes |
 | SQL Tables, Dev_Tools | `SQL_TablesWS`, `DevToolsWS` | Developer utilities (table/column dictionary, dropdowns). | Dev_Tools |
 | Update Descriptions | `SAP_DescriptionsUpdateWS` | SAP material description updater (`get_sap_object`). | Yes |
-| Email_Templates | (by name; `EmailTemplates.TEMPLATE_SHEET`) | Email wording read by `EmailTemplates.bas`; created on first use. Meant to be edited in place, so use right-click, Unhide to edit it. | **Yes** (since 2026-12-22) |
-| Order Count | (by name) | KPI report (`GetOrderCount`), reads `B3`/`B4`, writes `B6:C8`. | No: `hide_worksheets` now explicitly makes it visible (also un-hides it if it was very hidden) |
+| Email_Templates | `EmailTemplatesWS` **[owner]** (`EmailTemplates.bas` itself still finds it by tab name and creates it if missing) | Email wording read by `EmailTemplates.bas`; created on first use. Meant to be edited in place, so use right-click, Unhide to edit it. | **Yes** (since 2026-12-22) |
+| Order Count | `OrderCountWS` **[owner]** | KPI report (`GetOrderCount`), reads `B3`/`B4`, writes `B6:C8`. | No: `hide_worksheets` now explicitly makes it visible (also un-hides it if it was very hidden) |
 
 ## How data flows
 

@@ -600,11 +600,10 @@ Sub hide_worksheets()
     hide_worksheet DevToolsWS
     hide_worksheet SAP_DescriptionsUpdateWS
 
-    'These two sheets have no code name, so they are handled by tab name
-    'Email_Templates holds the email text read by EmailTemplates.bas; users never edit it here
-    hide_worksheet_by_name TEMPLATE_SHEET
-    'Order Count is the KPI report that GetOrderCount fills in; it must stay visible
-    show_worksheet_by_name "Order Count"
+    'Email text read by EmailTemplates.bas; users do not normally edit it
+    hide_worksheet EmailTemplatesWS
+    'KPI report filled in by GetOrderCount; it must stay visible (this also un-hides a very hidden sheet)
+    If OrderCountWS.Visible <> xlSheetVisible Then OrderCountWS.Visible = xlSheetVisible
 
 End Sub
 
@@ -612,35 +611,6 @@ End Sub
 Private Sub hide_worksheet(input_worksheet As Worksheet)
 
     If input_worksheet.Visible = xlSheetVisible Then input_worksheet.Visible = xlSheetHidden
-
-End Sub
-
-'Hide the worksheet with this tab name; quietly does nothing if there is no such sheet
-Private Sub hide_worksheet_by_name(ByVal sheet_name As String)
-
-    Dim named_worksheet As Worksheet
-
-    On Error Resume Next
-    Set named_worksheet = ThisWorkbook.Worksheets(sheet_name)
-    On Error GoTo 0
-
-    If Not named_worksheet Is Nothing Then hide_worksheet named_worksheet
-
-End Sub
-
-'Make sure the worksheet with this tab name is visible (also un-hides a very hidden sheet);
-'quietly does nothing if there is no such sheet
-Private Sub show_worksheet_by_name(ByVal sheet_name As String)
-
-    Dim named_worksheet As Worksheet
-
-    On Error Resume Next
-    Set named_worksheet = ThisWorkbook.Worksheets(sheet_name)
-    On Error GoTo 0
-
-    If Not named_worksheet Is Nothing Then
-        If named_worksheet.Visible <> xlSheetVisible Then named_worksheet.Visible = xlSheetVisible
-    End If
 
 End Sub
 
