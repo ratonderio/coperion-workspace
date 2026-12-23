@@ -128,11 +128,20 @@ End Sub
 
 Private Function is_duplicate(order_number As Long, revision_letter As String, revision_description As String) As Boolean
 
-    AddDeleteInfoWS.Range("AA1:AZ10").ClearContents
+    'Also refreshes the history table on the entry sheet
     get_order_add_deletes
-    get_sql_recordset PAC1CPE_CONNECTION_STRING, "SELECT * FROM Order_KPI WHERE OrderNumber = '" & order_number & "' AND Revision = '" & revision_letter & "' AND Description = '" & revision_description & "'", AddDeleteInfoWS.Range("AA1")
-    
-    is_duplicate = IIf((AddDeleteInfoWS.Range("AA1") = vbNullString), False, True)
+
+    Dim duplicate_connection As ADODB.connection: Set duplicate_connection = New ADODB.connection
+    duplicate_connection.ConnectionString = PAC1CPE_CONNECTION_STRING
+    duplicate_connection.Open
+
+    Dim duplicate_recordset As ADODB.Recordset
+    Set duplicate_recordset = duplicate_connection.Execute("SELECT COUNT(*) FROM Order_KPI WHERE OrderNumber = '" & order_number & "' AND Revision = '" & revision_letter & "' AND Description = '" & revision_description & "'")
+
+    is_duplicate = (duplicate_recordset.Fields(0).Value > 0)
+
+    duplicate_recordset.Close
+    duplicate_connection.Close
 
 End Function
 
@@ -177,7 +186,12 @@ Sub fill_listbox_items()
     Dim rowIter As Long
     For rowIter = 3 To listbox_last_row
 
-        line_item_listbox.AddItem (AddDeleteInfoWS.Range("B" & rowIter))
+        'One entry per order line, "<line>: <material> - <description>"
+        If Len(FullDatabaseDumpWS.Cells(rowIter, "K").Value) > 0 Then
+            line_item_listbox.AddItem FullDatabaseDumpWS.Cells(rowIter, "K").Value & ": " & _
+                                      FullDatabaseDumpWS.Cells(rowIter, "L").Value & " - " & _
+                                      FullDatabaseDumpWS.Cells(rowIter, "M").Value
+        End If
 
     Next rowIter
      

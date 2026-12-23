@@ -42,6 +42,12 @@ numbers and employee names and emails. The layouts below are transcribed from th
   leftover (live code uses it), `Query_Results2!BJ99` is not keyed on the dead time block, and columns must be
   cleared rather than deleted (see Cleanup plan, group A).
 
+- **Fifth pass (2026-12-23):** the owner sent a workbook object inventory (sheets, buttons, named ranges), the
+  `AddDeleteInfo` formulas and a Dashboards database column export (now `ww-tools/sql-tables-dashboards.md`).
+  VBA changed: the unfinished BOM compare code and the Add/Delete helper-sheet dependencies are removed,
+  `Workbook_Open` now calls `hide_worksheets` (it never had), Later_Notes fills its Scheduler Notes table, and
+  `ShowEmailTemplates` un-hides its sheet first. **None of this VBA has been compiled or run.**
+
 Still missing:
 
 - **The three hand-typed tables on Query_Results2** (`BH3:BK24`, `BH50:BJ97`, `BH101:BK121`) are described from the owner's account, not from a screenshot. See the cleanup plan.
@@ -56,7 +62,8 @@ employee names and emails. The layouts below are transcribed from them.
 
 ## Sheets at a glance
 
-The VBA refers to sheets by code name (for example `ScheduleWS`), not tab name. Code names that were
+`Workbook_Open` hides the sheets marked Yes for everyone except the developer (`jpurdon` or `purdon-jos`), who can
+use `hide_worksheets` / `unhide_worksheets` by hand. The VBA refers to sheets by code name (for example `ScheduleWS`), not tab name. Code names that were
 matched to a tab only by similarity of name are **[inferred]**.
 
 | Tab | Code name | Role | Hidden by `hide_worksheets`? |
@@ -68,10 +75,11 @@ matched to a tab only by similarity of name are **[inferred]**.
 | Query_Results2 | `QueryResults2WS` | Scratch area: raw `Prod_Eng` rows for one order, plus the AE contact list. | Yes |
 | Later_Notes | `LaterNotesWS` | Add a note to a released order; read all notes for an order. See "Later_Notes sheet". | No |
 | Weekly_Notes | `WeeklyNotesWS` | This week's notes, used by the dashboard email. See "Weekly_Notes sheet". | No |
-| Add_Delete_Entry, AddDeleteInfo, AddDeleteSupplement, AddDeleteKPIs | `AddDeleteEntryWS`, `AddDeleteInfoWS`, `AddDeleteSupplementWS`, `AddDeleteKPIsWS` | Add/delete (revision) tracking; the Info, Supplement and KPIs sheets are helpers plus an unfinished BOM compare. Red tabs. See "Add_Delete_Entry sheet". | Info, Supplement, KPIs |
+| Add_Delete_Entry | `AddDeleteEntryWS` | Add/delete (revision) tracking. Red tab. See "Add_Delete_Entry sheet". | No |
+| AddDeleteInfo, AddDeleteSupplement, AddDeleteKPIs | `AddDeleteInfoWS`, `AddDeleteSupplementWS`, `AddDeleteKPIsWS` | **No longer used by the VBA; to be deleted** (see "Add_Delete_Entry sheet"). | No |
 | Full Database Dump | `FullDatabaseDumpWS` | Scratch: six tables for one order, side by side (see Order_Details). | Yes |
 | SQL Tables, Dev_Tools | `SQL_TablesWS`, `DevToolsWS` | Developer utilities (table/column dictionary, dropdowns). | Dev_Tools |
-| Update Des... | `SAP_DescriptionsUpdateWS` **[inferred]** | SAP material description updater (`get_sap_object`). | Yes |
+| Update Descriptions | `SAP_DescriptionsUpdateWS` | SAP material description updater (`get_sap_object`). | Yes |
 | Email_Templates | (by name; `EmailTemplates.TEMPLATE_SHEET`) | Email wording read by `EmailTemplates.bas`; created on first use. Meant to be edited in place, so use right-click, Unhide to edit it. | **Yes** (since 2026-12-22) |
 | Order Count | (by name) | KPI report (`GetOrderCount`), reads `B3`/`B4`, writes `B6:C8`. | No: `hide_worksheets` now explicitly makes it visible (also un-hides it if it was very hidden) |
 
@@ -79,6 +87,7 @@ matched to a tab only by similarity of name are **[inferred]**.
 
 ```
 Workbook_Open (ThisWorkbook.doccls)
+  hide_worksheets (skipped for the developer account)
   Windows username -> Schedule!AF3
   SQL: WW_Prod_Eng_Names (active ME + PC) -> Schedule!AE4 (roster)
   Schedule!AE3 looks the username up (XLOOKUP formula) -> initials -> Schedule!A2
@@ -179,8 +188,30 @@ Schedule sheet, applied to rows 4 to 42 only (the highlighting stops after 39 or
 
 Other sheets: Released `M4:M1048576` (cell = "LATE": red fill, stop). Full Database Dump `A2:BR18` and
 Order_Details `BK4:BM5` (cell = "uniqid": pink fill; header highlighting left over from pasted tables).
-AddDeleteSupplement `J2:L100` (red fill when `L < 0`, in addition to the colouring done by `color_code_diff_bom`).
+AddDeleteSupplement `J2:L100` (red fill when `L < 0`; a leftover of the removed BOM compare).
 Weekly_Notes and Later_Notes only apply cell borders.
+
+## Buttons, shapes and named ranges **[owner]**
+
+From a workbook object inventory (2026-12-23). The inventory does not include the macro assigned to each shape;
+run a loop over `ws.Shapes` printing `shp.OnAction` to get that. Sheets not listed have no shapes.
+
+| Sheet | Shapes (cell) |
+| --- | --- |
+| Schedule | `update_button` (E1), `update_status_button` (M1), approval checkboxes created by `Order_Query` in column P |
+| Later_Notes | Button 2 "Store Notes" (C2), Button 1 "Get All Notes By Order" (C17) |
+| Weekly_Notes | Rounded Rectangle 1 "Get Notes" (E2), Rounded Rectangle 3 "Send Email" (G2) |
+| Order_Details | Run Query (E1), Get Documents (K1) |
+| Add_Delete_Entry | Get Order Info (C1), Line Items Listbox (A3), Insert Add Delete (H1), Update Production Transmittal (H7), Get Order History (P2), Button 19 = Clear Local Cache (P7), plus 11 hover comments |
+| AddDeleteSupplement | Button 4 (M2), Button 5 (Z2), Button 6 (Z5): BOM-era buttons on a sheet that is going away |
+| Query_Results2 | Button 1 "Update AE" (BP4) |
+| Order Count | `btnGetOrderCount` (A10) |
+
+Workbook names: `OrderDetailsOrderNumber` = `Order_Details!B3`, `OrderDetailsCustomerName` = `Order_Details!C3`,
+`add_del_*` = the Add_Delete_Entry input cells (`A1`, `B1`, `B2`, `G2:G8`), and `FullOrderNumber` =
+`AddDeleteInfo!C1`. No VBA refers to any of them by name. `_xlfn.XLOOKUP` is the hidden entry Excel keeps for newer
+functions and is normal. Released has an autofilter on `B3:O382` and a print area of only `A1:O36`, so printing
+misses anything below row 36.
 
 ## Data validation **[owner]**
 
@@ -365,7 +396,7 @@ Two jobs on one sheet. Blue-grey background, title "Notes After Release" in `A1`
 | `LaterNotes` | Inserts one `cpe_schedule` row: engineer = `Schedule!A2`, previous and new status both `RELEASED`, comment = `C4` with quotes and line feeds turned into spaces and cut to **254 characters**, date = `Date$`. Does nothing if the order is 0. |
 | `B16:B17` | "Filter By <initials>?" label and a Yes/No dropdown at `B17` (`=$N$1:$N$2`). **`N1:N2` also feeds `Schedule!Z3`.** |
 | **Get All Notes By Order** | Runs `Notes_By_Order`. Reads the engineer initials from `A20` and the order number from `B20` (both formulas, `A20` shows the active engineer in muted text). If `B17` is Yes: only that engineer's rows for the order; otherwise every row with a non-blank comment. Clears `C20:GF500000` and pastes five columns at `C20`: Comments, Engineer, Date Stamp, Previous Status, New Status. Header row is 19. |
-| `O19:P19` "Date Stamp", "Scheduler Notes" | A second table meant to list scheduler notes, filled by `LaterNotesWS.Range("O20").CopyFromRecordset oRs`. That call runs **after** the first paste has already consumed the recordset, so it pastes nothing: the block is empty in the screenshot. A dead feature. |
+| `O19:P19` "Date Stamp", "Scheduler Notes" | Wanted **[owner]**. It was always blank because the code pasted an already used-up recordset. `Notes_By_Order` now runs a second query: `datestamp, comments` from `cpe_scheduling` for the order, non-blank only, oldest first, at `O20`. That these comments are what "Scheduler Notes" means is **[inferred]**; scheduling records have revisions (`revno`), so a comment can repeat. **Untested.** |
 
 ## Weekly_Notes sheet **[shot]**, **[code]**
 
@@ -373,7 +404,7 @@ Grey sheet titled "Notes by Date". Used by the Dashboard email (`Emails.bas`).
 
 | Cells | Content |
 | --- | --- |
-| `C3` | Engineer name (shows "Joey Purdon"). **Also read as the `{WeekLabel}` token** of the dashboard email (`Emails.bas:757`), so that email gets a person's name where the token name suggests a date range. Check the template wording. **Medium confidence** |
+| `C3` | Engineer name (shows "Joey Purdon"), as intended **[owner]**. The dashboard email reads it into a placeholder called `{WeekLabel}` (`Emails.bas:757`); the default subject is `Dashboard: {WeekLabel} ({StartDate} - {EndDate})`, which reads correctly with a name. Only the placeholder's name is misleading. |
 | `C5` | "# of days" (7). The query covers today minus `C5` days up to today. |
 | **Get Notes** | Runs `WeeklyNotes`. Queries `cpe_schedule` for this engineer and date range into the hidden helper columns `AA:AC` (date, order, comment) then `FindCustName` fills `AD` (customer). It then groups by order into the visible table: `D` Order #, `E` Customer Name, `F` Date, `G` Comments (bullet character in front), header row 8, data from row 9. |
 | **Send Email** | Builds the Dashboard email from the visible table (`Emails.bas` around lines 724 to 757). **[inferred]** button |
@@ -403,23 +434,30 @@ Add_Delete_Entry layout (dark blue form on top, reference lists below, history t
 | **Clear Local Cache** | `clear_cache_button_press`: deletes **every** file in the local tools cache folder (`...\WW_Tools\Tools Cache`) except `Open.XLS`, `Parts.XLS` and `Shipped.XLS`, shows a message, then lists what is left in `AddDeleteSupplement!AA`. |
 | `R10:AF` | History table = the 15 `Order_KPI` columns: `R` KPI_ID, `S` order, `T` date, `U` engineer, `V` lines affected, `W` description, `X` reason code, `Y` action, `Z` material, `AA` quantity, `AB` revision, `AC` ad_active, `AD` eng_complete, `AE` manufacturing_eng_complete, `AF` production_complete. `AC:AF` hold Y/N flags that this workbook never writes (its INSERT names ten columns), so they come from database defaults or another tool. |
 
-What each helper sheet really does (found by searching every reference in the VBA):
+### The three helper sheets (to be deleted)
 
-| Sheet | Used by live code? | Details | Verdict |
-| --- | --- | --- | --- |
-| `AddDeleteInfo` | **Yes** | `B3:B...` supplies the list box (`fill_listbox_items` reads it; the code never writes it, so it is presumably formulas over Full Database Dump **[inferred]**). `AA1:AZ10` is scratch for the duplicate check (`is_duplicate`). Leftover BOM work: `D`, `E` (`collect_boms`), `O:Q` (SAP BOM), `S:U` (imported BOM). | **Not deletable yet.** Only `D:E` and `O:U` are BOM leftovers. |
-| `AddDeleteSupplement` | Only by the Clear Local Cache button | `A:L` is the BOM compare output (`CompareBOMs`, `color_code_diff_bom`); `AA1:AA...` receives the cache file list after Clear Local Cache (`check_cache`); `AA2` receives `get_yearly_engineering_orders` (hard-coded year 2023, only called by `get_yearly_eng_orders`); `BB2` receives `test_get_sql_recordset`. Nothing reads any of it. | Delete after the BOM code goes and the cache button reports with a `MsgBox`. |
-| `AddDeleteKPIs` | **No** | No VBA reads or writes it; it is only hidden. It may still hold formulas, pivot tables or charts the code cannot see. | Owner to check, then delete if empty (see Cleanup plan). |
+`AddDeleteInfo!B3:B300` held `=IF('Full Database Dump'!K3 = "", "", K3 & ": " & L3 & " - " & M3)` **[owner]**, the
+source of the list box. As of 2026-12-23 the VBA no longer reads or writes any of the three sheets:
 
-The BOM compare code that is only reachable from those sheets, and has no other caller in this workbook:
-`CompareBOMs`, `color_code_diff_bom`, `get_yearly_eng_orders`, `get_yearly_engineering_orders` (`KPI_Reporting.bas`);
-`collect_boms`, `testgetbom`, `get_BOM`, `find_max_sap_bom_row`, `find_visible_sap_rows`, `get_table_control`,
-`test_bom_import`, `import_bom_from_workbook`, `test_get_sql_recordset` (`WW_Tools_Lib.bas`). `SAP_Object.cls` is
-used by other code and stays.
+- `fill_listbox_items` builds the same strings straight from Full Database Dump `K:M`.
+- `is_duplicate` counts matching `Order_KPI` rows instead of pasting them to `AddDeleteInfo!AA1`. It is **used**,
+  by Insert Add/Delete Entry, so it stays.
+- The Clear Local Cache button no longer lists the remaining files onto `AddDeleteSupplement`.
+- Removed as unfinished BOM comparison work: `CompareBOMs`, `color_code_diff_bom`, `get_yearly_eng_orders`,
+  `get_yearly_engineering_orders`, `collect_boms`, `testgetbom`, `get_BOM` and its three SAP table helpers,
+  `test_bom_import`, `import_bom_from_workbook`, `test_get_sql_recordset`, `check_cache`, `check_cache_button_press`.
+- `AddDeleteKPIs` holds an old list pulled from `Prod_Eng`; a formula search for it finds nothing **[owner]**.
 
-Quirk: `get_all_order_information` looks up the list box as `Shapes.Item("Line Items Listbox")` but
-`fill_listbox_items` and `ListBox16_Change` use `ListBoxes("List Box 16")`. One shape cannot have both names, so
-if Get Order Info ever fails on the list box, start there. **Low confidence** (it presumably works today).
+**Order for deleting the sheets:** first get the new VBA into the workbook and run Debug, Compile VBAProject. Then
+search the workbook (Ctrl+F, formulas, whole workbook) for `AddDeleteInfo!`, `AddDeleteSupplement!` and
+`FullOrderNumber`; then delete the three sheets and the `FullOrderNumber` name. Deleting a sheet before the new
+code is in gives compile errors, because its code name disappears.
+
+The reason code table on Add_Delete_Entry (`A11:D16`) is live and is not part of any of this.
+
+Note: `is_duplicate` also refreshes the history table (with its message box) before the insert, so the history
+shown after an insert does not include the new row until Get Order History is pressed. The list box shape is named
+"Line Items Listbox" but code also calls it "List Box 16"; it works, so Excel evidently still resolves the old name.
 
 ## SQL objects the workbook touches
 
@@ -520,9 +558,9 @@ Confidence: **High** = evidence in code, screenshots or the owner's confirmation
 | 13 | The roster has duplicate rows (for example the same person listed twice) | Visible in the Schedule roster; XLOOKUP just takes the first | Low impact |
 | 14 | Query_Results2 `BH50:BJ97` (PM and PE list) and `BH101:BK121` (AE and aftermarket sales list) | `BH50` is **still read**, by `BJ47`/`BJ48` for Order_Details `G3`/`H3`. `BH101` is read only by `BJ99`/`BK99`, which nothing reads. **[owner]**: all sales contacts are department `AE`, which the SQL AE list (`BU:CB`) already supplies | `BH101`: High (clear). `BH50`: replace with the database first (cleanup plan B1, C2) |
 | 15 | `Query_Results!BG` and `Query_Results2!BG` (`Price`) | Never cleared, never read | High |
-| 16 | `AddDeleteSupplement` and the BOM columns of `AddDeleteInfo` (`D:E`, `O:U`); the BOM code listed under "Add_Delete_Entry sheet" | Unfinished BOM compare; **[owner]**: "we're just going to want to get rid of it" | High |
-| 17 | `AddDeleteKPIs` | Nothing in the VBA touches it except hiding it | Medium: owner to confirm the sheet is empty |
-| 18 | Later_Notes `O19:P` "Scheduler Notes" table | The paste that should fill it runs on an already-consumed recordset | High |
+| 16 | `AddDeleteInfo`, `AddDeleteSupplement`, `AddDeleteKPIs` sheets | The BOM code and every VBA dependency are removed; **[owner]** wants them gone | High: delete after importing the code |
+| 17 | Released print area `A1:O36` | Rows below 36 do not print | Medium |
+| 18 | `SQL Tables` sheet is not in `hide_worksheets` | A developer utility that every user still sees | Low: ask the owner |
 | 19 | Data validation leftovers: `Schedule!L15`, `O6`, `Weekly_Notes!E27`, `SQL Tables!Z1` | Hover notes in odd places and a `test1,test2,test3` list | Medium |
 
 ## Bugs and quirks found while mapping
@@ -555,7 +593,7 @@ Confidence: **High** = evidence in code, screenshots or the owner's confirmation
 10. **`WW_Prod_Eng_Names` can hold the same person twice** (visible in the roster), and `Emails.bas` looks up email addresses by initials without `DISTINCT`, so a duplicate row puts the same address twice in a CC line. Adding more rows per person (see the cleanup plan) makes this more likely.
 11. **Initials case.** One of the blank rows above is lowercase `njg`. `Order_Query` upper-cases `A2`, `Update_Sched` does not, and `GetOrdComments` compares initials case-sensitively (VBA text comparison is binary by default), so a lowercase row never appears in that engineer's Previous Comments. **Medium confidence** (code reading plus that one row).
 
-## Cleanup plan (proposed; so far only the `hide_worksheets` change is done)
+## Cleanup plan (proposed; group C item 8 and the sheet hiding are done in code)
 
 The owner will review, then decide. Grouped by what has to change, safest first.
 
@@ -580,11 +618,10 @@ Three rules before touching anything:
 | A5 | Data validation leftovers: `Schedule!L15`, `Schedule!O6`, `Weekly_Notes!E27`, `SQL Tables!Z1`: Data, Data Validation, Clear All | Hover notes and a test list. Do **not** touch `Later_Notes!N1:N2` (feeds two dropdowns). |
 | A6 | Optional: extend `Schedule!M43:M50` dropdown and the conditional formatting from row 42 to row 50 | `Update_Sched` handles rows 4 to 50. |
 | A7 | `Released`: clear hidden column `J` and the `M1`/`N1` averages; keep the columns | Actual hours are not maintained. Skip if you plan to start tracking them. |
-| A8 | `AddDeleteKPIs`: open it unhidden and look for formulas, pivot tables and charts. If it is empty, delete the sheet **only after** removing `hide_worksheet AddDeleteKPIsWS` (compile error otherwise, because the code name disappears) | No VBA uses it. |
+| A8 | Delete `AddDeleteInfo`, `AddDeleteSupplement`, `AddDeleteKPIs` | **Only after** the new VBA is imported and compiles. Steps under "The three helper sheets". |
 
 Wait until the matching VBA change (group C) before clearing: `Query_Results!CJ:DI` and `CI` (`Release_Count` refills
-them on every Update), `Query_Results!BG` and `Query_Results2!BG` (every query refills them), `AddDeleteInfo` and
-`AddDeleteSupplement` (live code still uses them).
+them on every Update), and `Query_Results!BG` and `Query_Results2!BG` (every query refills them).
 
 **B. Database (`WW_Prod_Eng_Names`)**
 
@@ -605,10 +642,7 @@ them on every Update), `Query_Results!BG` and `Query_Results2!BG` (every query r
 5. Clear through column `BG` when loading (or stop selecting `Price`).
 6. Old server paths (table above).
 7. Delete test routines (cleanup item 10) and the duplicate connection constants.
-8. Remove the BOM compare code (list under "Add_Delete_Entry sheet"). Order: rewrite `is_duplicate` to keep its result
-   in a recordset instead of `AddDeleteInfo!AA1`; point `fill_listbox_items` at Full Database Dump (or a recordset)
-   instead of `AddDeleteInfo!B`; make the Clear Local Cache button report with a `MsgBox`; delete the BOM subs; then
-   remove `hide_worksheet AddDeleteInfoWS`/`SupplementWS` lines and delete the two sheets.
+8. **Done (untested):** removed the BOM compare code and the Add/Delete helper-sheet dependencies.
 
 **D. Pinned:** Windchill folder link replacing the `J:` and `pacdwg` links.
 
@@ -624,8 +658,7 @@ them on every Update), `Query_Results!BG` and `Query_Results2!BG` (every query r
 
 ## Open questions for the owner
 
-1. `AddDeleteKPIs`: is it empty (no formulas, pivots, charts)? Use unhide, then Ctrl+F for `AddDeleteKPIs!` across the workbook.
-2. Is the BOM code list under "Add_Delete_Entry sheet" the full set you want removed, not just `CompareBOMs`?
-3. Weekly_Notes `C3` feeds the Dashboard email's `{WeekLabel}`. Is it meant to be a person's name or a date range?
-4. Is the Later_Notes "Scheduler Notes" table (`O:P`) wanted? If yes it needs its own query (`cpe_scheduling.comments`); if no it is deleted with its header.
-5. Does `hide_worksheets` have a button or an automatic caller? Nothing in the exported VBA calls it.
+1. Should the `SQL Tables` sheet be hidden from users like Dev_Tools?
+2. Run the `OnAction` loop (see "Buttons, shapes and named ranges") so the button-to-macro matches stop being guesses.
+3. Are the `cpe_scheduling.comments` values what you mean by "Scheduler Notes"?
+4. Would `Dashboards.dbo.[AD User XREF]` be a better source for the username conversion in `Workbook_Open`? Its contents have not been looked at.
