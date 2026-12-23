@@ -181,24 +181,31 @@ Public Sub get_documents(order_number As String)
     Dim eng_order_review_success As Boolean
     Dim quote_success As Boolean
     Dim order_text_success As Boolean
+    Dim prod_release_skipped As Boolean
+    Dim cust_release_skipped As Boolean
+    Dim prod_eng_order_skipped As Boolean
+    Dim eng_order_review_skipped As Boolean
+    Dim quote_skipped As Boolean
+    Dim order_text_skipped As Boolean
     
     'Folder for this order's documents: "<order number> - <customer name>" in the user's Documents folder
     Dim order_folder As String: order_folder = get_order_download_folder(order_number)
 
     'Passing the folder sets the global download_directory used by the downloads below
-    download_release_forms order_number, ScheduleWS.Range("AJ2"), prod_release_success, cust_release_success, order_folder
-    download_production_order order_number, prod_eng_order_success
-    download_order_review order_number, eng_order_review_success
-    download_order_entry order_number, quote_success
-    download_order_text order_number, order_text_success
+    download_release_forms order_number, ScheduleWS.Range("AJ2"), prod_release_success, cust_release_success, order_folder, _
+                           prod_release_skipped, cust_release_skipped
+    download_production_order order_number, prod_eng_order_success, prod_eng_order_skipped
+    download_order_review order_number, eng_order_review_success, eng_order_review_skipped
+    download_order_entry order_number, quote_success, quote_skipped
+    download_order_text order_number, order_text_success, order_text_skipped
     
     Dim messageText As String
-    messageText = "Production Release: " & IIf(prod_release_success, "Success", "Failed") & vbNewLine
-    messageText = messageText & "Customer Release: " & IIf(cust_release_success, "Success", "Failed") & vbNewLine
-    messageText = messageText & "Order Text: " & IIf(order_text_success, "Success", "Failed") & vbNewLine
-    messageText = messageText & "Sales Quote: " & IIf(quote_success, "Success", "Failed") & vbNewLine
-    messageText = messageText & "Production Order: " & IIf(prod_eng_order_success, "Success", "Failed") & vbNewLine
-    messageText = messageText & "Engineering Order Review: " & IIf(eng_order_review_success, "Success", "Failed") & vbNewLine
+    messageText = "Production Release: " & download_status(prod_release_success, prod_release_skipped) & vbNewLine
+    messageText = messageText & "Customer Release: " & download_status(cust_release_success, cust_release_skipped) & vbNewLine
+    messageText = messageText & "Order Text: " & download_status(order_text_success, order_text_skipped) & vbNewLine
+    messageText = messageText & "Sales Quote: " & download_status(quote_success, quote_skipped) & vbNewLine
+    messageText = messageText & "Production Order: " & download_status(prod_eng_order_success, prod_eng_order_skipped) & vbNewLine
+    messageText = messageText & "Engineering Order Review: " & download_status(eng_order_review_success, eng_order_review_skipped) & vbNewLine
     messageText = messageText & vbNewLine & "Saved to: " & order_folder
 
     MsgBox messageText
@@ -207,7 +214,7 @@ End Sub
 
 'Get (and create if needed) the folder that an order's documents are saved to.
 'Format is "<order number> - <customer name>", e.g. "1100102628 - ADJUVANTS LTD".
-'Located in the user's Documents folder; the developer account uses C:\Users\purdon-jos\Documents\Orders
+'Located in <profile>\Documents\Orders when that folder exists, otherwise in the user's Documents folder
 'Returns the folder path with a trailing backslash
 Public Function get_order_download_folder(ByVal order_number As String) As String
 
@@ -215,16 +222,133 @@ Public Function get_order_download_folder(ByVal order_number As String) As Strin
     Dim customer_name As String: customer_name = sanitize_folder_name(get_customer_name(order_number))
     If LenB(customer_name) > 0 Then folder_name = order_number & " - " & customer_name
 
-    Dim root_folder As String
-    If StrComp(Environ$("USERNAME"), "purdon-jos", vbTextCompare) = 0 Then
-        root_folder = "C:\Users\purdon-jos\Documents\Orders"
-    Else
-        'SpecialFolders follows folder redirection (e.g. OneDrive) so this is the real Documents location
+    'Go by the folder, not the user name: the login name (jpurdon) can differ from the profile
+    'folder name (C:\Users\purdon-jos). SpecialFolders follows redirection, so the fallback is the
+    'real Documents folder even when OneDrive has moved it.
+    Dim root_folder As String: root_folder = Environ$("USERPROFILE") & "\Documents\Orders"
+    If LenB(Dir$(root_folder, vbDirectory)) = 0 Then
         root_folder = CreateObject("WScript.Shell").SpecialFolders("MyDocuments")
+    End If
+
+    'Reuse a folder already made for this order, even if the customer part of its name differs
+    If LenB(Dir$(root_folder & "\" & folder_name, vbDirectory)) = 0 Then
+        Dim existing_name As String: existing_name = find_order_folder(root_folder, order_number)
+        If LenB(existing_name) > 0 Then folder_name = existing_name
     End If
 
     create_folder_path root_folder & "\" & folder_name
     get_order_download_folder = root_folder & "\" & folder_name & "\"
+
+End Function
+
+'Name of an existing folder for the order under root_folder, or an empty string
+Private Function find_order_folder(ByVal root_folder As String, ByVal order_number As String) As String
+
+    If LenB(order_number) = 0 Then Exit Function
+
+    Dim entry_name As String: entry_name = Dir$(root_folder & "\" & order_number & "*", vbDirectory)
+    Do While LenB(entry_name) > 0
+        'The order number must be the whole name or be followed by a separator
+        If Mid$(entry_name & " ", Len(order_number) + 1, 1) Like "[ _-]" Then
+            If (GetAttr(root_folder & "\" & entry_name) And vbDirectory) <> 0 Then
+                find_order_folder = entry_name
+                Exit Function
+            End If
+        End If
+        entry_name = Dir$
+    Loop
+
+End Function
+
+'Copy a file into the user's folder without silently replacing anything.
+'False when the source is missing or the user chose to skip it (was_skipped tells which).
+Private Function save_document(ByVal source_path As String, ByVal target_path As String, _
+                               ByRef was_skipped As Boolean) As Boolean
+
+    'A trailing backslash means the file search came up empty. Check before asking about overwriting.
+    If Right$(source_path, 1) = "\" Then Exit Function
+    If Not file_exists(source_path) Then Exit Function
+
+    target_path = choose_save_path(target_path)
+    If LenB(target_path) = 0 Then
+        was_skipped = True
+        Exit Function
+    End If
+
+    FileCopy source_path, target_path
+    save_document = True
+
+End Function
+
+'target_path if nothing is there yet, otherwise whatever the user picks. Empty string = skip the file.
+Private Function choose_save_path(ByVal target_path As String) As String
+
+    Dim answer As VbMsgBoxResult
+    Dim chosen_path As Variant
+    Dim extension As String
+
+    Do While file_exists(target_path)
+        answer = MsgBox("This file already exists:" & vbNewLine & target_path & vbNewLine & vbNewLine & _
+                        "Yes = overwrite it" & vbNewLine & _
+                        "No = save under a different name" & vbNewLine & _
+                        "Cancel = keep the existing file and skip this download", _
+                        vbYesNoCancel Or vbExclamation Or vbDefaultButton2, "File already exists")
+        If answer = vbYes Then Exit Do
+        If answer <> vbNo Then Exit Function
+
+        'Cancelling the dialog, or picking another existing file, comes back to the question above
+        extension = Mid$(target_path, InStrRev(target_path, ".") + 1)
+        chosen_path = Application.GetSaveAsFilename(InitialFileName:=next_free_path(target_path), _
+                                                    FileFilter:=UCase$(extension) & " files (*." & extension & "), *." & extension, _
+                                                    Title:="Save as")
+        If VarType(chosen_path) <> vbBoolean Then target_path = chosen_path
+    Loop
+
+    choose_save_path = target_path
+
+End Function
+
+'"name.pdf" -> "name (2).pdf", or the next number not already taken
+Private Function next_free_path(ByVal file_path As String) As String
+
+    Dim dot_at As Long: dot_at = InStrRev(file_path, ".")
+    Dim copy_number As Long: copy_number = 2
+    Do
+        next_free_path = Left$(file_path, dot_at - 1) & " (" & copy_number & ")" & Mid$(file_path, dot_at)
+        copy_number = copy_number + 1
+    Loop While file_exists(next_free_path)
+
+End Function
+
+Private Function file_exists(ByVal file_path As String) As Boolean
+    file_exists = LenB(Dir$(file_path, vbNormal Or vbReadOnly Or vbHidden)) > 0
+End Function
+
+Private Function download_status(ByVal was_successful As Boolean, ByVal was_skipped As Boolean) As String
+    If was_skipped Then
+        download_status = "Skipped (kept your copy)"
+    Else
+        download_status = IIf(was_successful, "Success", "Failed")
+    End If
+End Function
+
+'Move a release form from the staging folder into download_directory
+Private Function save_staged_release(ByVal staging_folder As String, ByVal doc_name As String, _
+                                     ByRef was_skipped As Boolean) As Boolean
+
+    Dim file_name As String: file_name = doc_name & ".xlsm"
+
+    On Error GoTo save_failed
+    save_staged_release = save_document(staging_folder & file_name, download_directory & file_name, was_skipped)
+
+remove_staged_copy:
+    On Error Resume Next
+    Kill staging_folder & file_name
+    Exit Function
+
+save_failed:
+    Debug.Print "Could not save " & download_directory & file_name & ": " & Err.Description & " (is it open in Excel?)"
+    Resume remove_staged_copy
 
 End Function
 
@@ -294,14 +418,14 @@ End Sub
 
 'Download Production Order from \\cop.hi.corp\fileserver\CFE\CPS\WWQ-FS01\orders\Common Files\CPE_Schedule\Processed\
 'TODO: Use registry entries or sql entries
-Public Sub download_production_order(order_number As String, ByRef was_successful As Boolean)
+Public Sub download_production_order(order_number As String, ByRef was_successful As Boolean, _
+           Optional ByRef was_skipped As Boolean)
     Dim source_address As String
     
     On Error GoTo inError
     source_address = "\\cop.hi.corp\fileserver\CFE\CPS\WWQ-FS01\orders\Common Files\CPE_Schedule\Processed\" & Left$(order_number, 7) & "xxx\" & order_number & "-0.pdf"
-    FileCopy source_address, (download_directory & order_number & "-0.pdf")
+    was_successful = save_document(source_address, download_directory & order_number & "-0.pdf", was_skipped)
     
-    was_successful = True
     Exit Sub
 
 inError:
@@ -310,7 +434,8 @@ inError:
 End Sub
 
 'Download
-Public Sub download_order_review(order_number As String, ByRef was_successful As Boolean)
+Public Sub download_order_review(order_number As String, ByRef was_successful As Boolean, _
+           Optional ByRef was_skipped As Boolean)
     Dim source_address As String
     Dim file_found As String
     
@@ -321,18 +446,17 @@ Public Sub download_order_review(order_number As String, ByRef was_successful As
     If (ScheduleWS.Range("AJ2") = "PC") Then
         source_address = source_address & file_found & "\Sales\Internal_Communication\OrderReview  " & order_number & "_EE.pdf"
         If Dir(source_address, vbDirectory) <> vbNullString Then
-            FileCopy source_address, (download_directory & "OrderReview " & order_number & "_EE.pdf")
+            was_successful = save_document(source_address, download_directory & "OrderReview " & order_number & "_EE.pdf", was_skipped)
         Else: Exit Sub
         End If
     ElseIf (ScheduleWS.Range("AJ2") = "ME") Then
         source_address = source_address & file_found & "\Sales\Internal_Communication\OrderReview  " & order_number & "_ME.pdf"
         If Dir(source_address, vbDirectory) <> vbNullString Then
-            FileCopy source_address, (download_directory & "OrderReview " & order_number & "_ME.pdf")
+            was_successful = save_document(source_address, download_directory & "OrderReview " & order_number & "_ME.pdf", was_skipped)
         End If
     Else: Exit Sub
     End If
     
-    was_successful = True
     Exit Sub
 
 inError:
@@ -340,7 +464,8 @@ inError:
     
 End Sub
 
-Public Sub download_order_entry(order_number As String, ByRef was_successful As Boolean)
+Public Sub download_order_entry(order_number As String, ByRef was_successful As Boolean, _
+           Optional ByRef was_skipped As Boolean)
     Dim source_address_ordentry As String
     Dim source_address_ihco As String
     Dim file_found_ordentry As String
@@ -358,13 +483,12 @@ Public Sub download_order_entry(order_number As String, ByRef was_successful As 
     source_address_ihco = source_address_ordentry & file_found_ihco
     
     If Dir(source_address_ordentry, vbDirectory) <> vbNullString And Dir(source_address_ordentry, vbDirectory) <> "." Then
-        FileCopy source_address_ordentry, (download_directory & order_number & "_Quote Cost Sheet.pdf")
+        was_successful = save_document(source_address_ordentry, download_directory & order_number & "_Quote Cost Sheet.pdf", was_skipped)
     ElseIf Dir(source_address_ihco, vbDirectory) <> vbNullString And Dir(source_address_ihco, vbDirectory) <> "." Then
-        FileCopy source_address_ihco, (download_directory & order_number & "_Quote Cost Sheet.pdf")
+        was_successful = save_document(source_address_ihco, download_directory & order_number & "_Quote Cost Sheet.pdf", was_skipped)
     Else: Exit Sub
     End If
     
-    was_successful = True
     Exit Sub
 
 inError:
@@ -373,7 +497,8 @@ inError:
 End Sub
 
 'Download order text
-Public Sub download_order_text(order_number As String, ByRef was_successful As Boolean)
+Public Sub download_order_text(order_number As String, ByRef was_successful As Boolean, _
+           Optional ByRef was_skipped As Boolean)
     Dim source_address As String
     Dim file_found As String
     
@@ -387,11 +512,10 @@ Public Sub download_order_text(order_number As String, ByRef was_successful As B
     source_address = source_address & file_found
     
     If Dir(source_address, vbDirectory) <> vbNullString Then
-        FileCopy source_address, (download_directory & "Order_" & order_number & ".pdf")
+        was_successful = save_document(source_address, download_directory & "Order_" & order_number & ".pdf", was_skipped)
     Else: Exit Sub
     End If
     
-    was_successful = True
     Exit Sub
 inError:
     was_successful = False
@@ -423,12 +547,16 @@ End Function '
 'Supply the order number and engineer type as either "PC" or "ME".
 'Optionally supply a target directory (with trailing backslash); if omitted the files go to the registry cache.
 'The folder used is also stored in the global download_directory, which the other download subs rely on.
+'A supplied folder is the user's own, so existing files there are only replaced if the user agrees.
+'The cache is overwritten without asking.
 'All Windchill work happens in WindchillObject; on a failure its reason is printed to the Immediate window.
 Public Sub download_release_forms(ByVal order_number As String, _
                                   ByVal eng_type As String, _
                                   Optional ByRef prod_release_success As Boolean = False, _
                                   Optional ByRef cust_release_success As Boolean = False, _
-                                  Optional ByVal target_directory As String = vbNullString)
+                                  Optional ByVal target_directory As String = vbNullString, _
+                                  Optional ByRef prod_release_skipped As Boolean = False, _
+                                  Optional ByRef cust_release_skipped As Boolean = False)
 
     If LenB(target_directory) > 0 Then
         download_directory = target_directory
@@ -446,11 +574,26 @@ Public Sub download_release_forms(ByVal order_number As String, _
     'The lookup reports one combined result; each download below checks its own document
     windchill_order.get_windchill_data order_number, eng_type
 
-    cust_release_success = windchill_order.download_customer_release(download_directory)
-    If Not cust_release_success Then Debug.Print "Customer release download failed: " & windchill_order.last_error
+    'For the user's own folder, fetch into TEMP first so nothing is overwritten by the download itself
+    Dim fetch_directory As String: fetch_directory = download_directory
+    If LenB(target_directory) > 0 Then
+        fetch_directory = Environ$("TEMP") & "\WW_Tools_Download\"
+        create_folder_path Environ$("TEMP") & "\WW_Tools_Download"
+    End If
 
-    prod_release_success = windchill_order.download_production_release(download_directory)
-    If Not prod_release_success Then Debug.Print "Production release download failed: " & windchill_order.last_error
+    cust_release_success = windchill_order.download_customer_release(fetch_directory)
+    If Not cust_release_success Then
+        Debug.Print "Customer release download failed: " & windchill_order.last_error
+    ElseIf fetch_directory <> download_directory Then
+        cust_release_success = save_staged_release(fetch_directory, windchill_order.customer_release_name, cust_release_skipped)
+    End If
+
+    prod_release_success = windchill_order.download_production_release(fetch_directory)
+    If Not prod_release_success Then
+        Debug.Print "Production release download failed: " & windchill_order.last_error
+    ElseIf fetch_directory <> download_directory Then
+        prod_release_success = save_staged_release(fetch_directory, windchill_order.production_release_name, prod_release_skipped)
+    End If
 
 End Sub
 

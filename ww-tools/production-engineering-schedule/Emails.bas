@@ -122,11 +122,16 @@ Sub SendApprovalEmail(Optional ByVal hasReminderText As Boolean = False, Optiona
     AddToken tokens, "EngTypeLower", LCase$(EngType)
     AddToken tokens, "OtherEngType", OthEngType
     AddToken tokens, "OtherEngTypeLower", LCase$(OthEngType)
-    AddToken tokens, "LastUpdate", CStr(lastUpdate)
+    'No recorded date (blank or a 1/1/1990 style placeholder) would print as 12:00:00 AM, so mark it
+    Const NO_DATE As String = "{no sent date}"
+    AddToken tokens, "LastUpdate", IIf(lastUpdate > DateSerial(1990, 1, 1), CStr(lastUpdate), NO_DATE)
     SetFlag tokens, "Reminder", hasReminderText
     
     Dim emailSubject As String
     BuildHTML = RenderTemplate(TEMPLATE_APPROVAL, tokens, emailSubject)
+    '"I last sent on {LastUpdate}." becomes "I last sent."; any other wording gets "an earlier date"
+    BuildHTML = Replace(Replace(BuildHTML, " on " & NO_DATE, vbNullString), NO_DATE, "an earlier date")
+    emailSubject = Replace(Replace(emailSubject, " on " & NO_DATE, vbNullString), NO_DATE, "an earlier date")
     
     'Display email
     OutMail.Display

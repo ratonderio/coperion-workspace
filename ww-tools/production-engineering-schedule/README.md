@@ -51,7 +51,11 @@ numbers and employee names and emails. The layouts below are transcribed from th
 - **Sixth pass (2026-12-23):** the owner imported the fifth-pass VBA, reported that all tests passed, and deleted
   the three Add/Delete helper sheets. VBA changed since (batch 1): approvals come from DocTypes, the blank history
   row and initials case bugs, the certified email's discipline, and the old file server paths.
-  **The batch 1 VBA has not been compiled or run.**
+  The owner tested it: approval checkboxes, history, certified email and the PO text search work.
+  Get Documents downloaded, but into the OneDrive Documents folder.
+- **Seventh pass (2026-12-23):** Get Documents now saves to `<profile>\Documents\Orders`, asks before replacing a
+  file, and an approval reminder with no recorded date no longer says `12:00:00 AM`.
+  **This last change has not been compiled or run.**
 
 Still missing:
 
@@ -491,7 +495,11 @@ to build a change-order email.
 ## Windchill touchpoints
 
 - `Order_Details` "Get Documents" -> `get_documents` -> `download_release_forms` -> `WindchillObject`.
-  Documents land in `Documents\Orders\<order> - <customer>\` (developer account: `C:\Users\purdon-jos\Documents\Orders`).
+  Documents land in `<order> - <customer>\` under `%USERPROFILE%\Documents\Orders` when that folder exists, otherwise
+  under the redirected Documents folder (OneDrive). An existing folder that starts with the order number is reused.
+  An existing file is never replaced without asking (overwrite, save under another name, or skip). Release forms are
+  fetched into `%TEMP%\WW_Tools_Download\` first. The Add/Delete download to the tools cache still overwrites.
+  The old folder choice tested for the user name `purdon-jos`, but that account logs in as `jpurdon`.
 - Release form names: customer `<order>E`, production `<order>ER` for PC; `<order>M` / `<order>MR` for ME.
   Confirmed by the owner (E/ER and M/MR).
   See `windchill/usage-in-ww-tools.md`.
@@ -501,12 +509,12 @@ to build a change-order email.
 
 ## Decided changes (agreed with the owner)
 
-1. **Approvals required comes from DocTypes, not from a date. Done (untested).** `Apps_Out_0` holds bad data for
+1. **Approvals required comes from DocTypes, not from a date. Done (tested).** `Apps_Out_0` holds bad data for
    some orders (for example `1/1/1990`, "a quirk of bad DB data entry" **[owner]**), so `Order_Query` now creates
    the Approvals Received checkbox when DocTypes contains an `A`. When the date is missing or bad, column H stays
    blank and the checkbox is still created **[owner]**. `Order_Details` still just displays the dates.
 2. **Windchill folder link** replaces the `J:\Orders` and `pacdwg` links (pinned, see above).
-3. **Old server paths. Done (untested)** for Get Documents and the PO text search (below).
+3. **Old server paths. Done (tested)** for Get Documents and the PO text search (below).
 
 ## Old server paths **[owner]**
 
@@ -533,7 +541,7 @@ Where the old names still appear (found by searching the repo):
 | `prodeng-manager.bas:907, 2345, 2387`; `sap-tools/BOMCreation.frm:736`, `Module2_BOM.bas:678` | `@schenckprocess.com` email addresses (README says addresses are now `ktron.com`) |
 
 Already on the new path: the `WW_User` constants and `download_production_order`
-(`\\cop.hi.corp\fileserver\CFE\CPS\WWQ-FS01\...`). Fixed in batch 1 (untested): the three Get Documents
+(`\\cop.hi.corp\fileserver\CFE\CPS\WWQ-FS01\...`). Fixed in batch 1 (tested): the three Get Documents
 downloads and `TransferFiles` now use `SABETHA_ORDERS_PATH` (`WW_Tools_Lib.bas`), and the two PO text search
 databases in `sap-tools/Module3_POtext.bas` use the new `FS01` path.
 
@@ -566,7 +574,7 @@ Confidence: **High** = evidence in code, screenshots or the owner's confirmation
 
 ## Bugs and quirks found while mapping
 
-1. **Fixed (untested). Blank history rows on the first Update after opening (confirmed).** `Update_Sched` decides whether to insert a
+1. **Fixed (tested). Blank history rows on the first Update after opening (confirmed).** `Update_Sched` decides whether to insert a
    `cpe_schedule` row with `If Notes <> "" Or OrdStatus <> CurStat(i)`, but `CurStat` is only filled by a *later*
    loop in the same routine, so it is empty on the first press after the workbook opens and every order passes
    the test. Each session therefore writes one blank-comment row with identical previous and new status per order.
@@ -576,7 +584,7 @@ Confidence: **High** = evidence in code, screenshots or the owner's confirmation
    which is why they are not visible on the normal sheets (those skip blank comments). The code explains the
    rows; it does not explain why several engineers wrote to one order, which is probably people viewing it
    through the initials cell. The fix compares `M` against `AD` (status before update) instead of `CurStat`. Rows already written stay in the table.
-2. **Fixed (untested). `SendCertifiedEmail` never set `OthEngType`.** It used whatever the global held from an earlier
+2. **Fixed (tested). `SendCertifiedEmail` never set `OthEngType`.** It used whatever the global held from an earlier
    approval email. For an ME engineer who sent a certified email first in a session, the "other engineer" CC
    list was built from the wrong discipline. **Medium confidence** (code reading only).
 3. **Roster lookups with different row limits:** Schedule uses rows 4 to 100, `Query_Results2!BJ1`/`BJ2` use 52 and 55. See Query_Results2.
@@ -592,10 +600,9 @@ Confidence: **High** = evidence in code, screenshots or the owner's confirmation
 8. **XLOOKUP dependency** (Excel 2021 or Microsoft 365) for the roster, the title and the user lookup.
 9. **`Price` (BG) is never cleared** on either query sheet; see Query_Results.
 10. **`WW_Prod_Eng_Names` can hold the same person twice** (visible in the roster), and `Emails.bas` looks up email addresses by initials without `DISTINCT`, so a duplicate row puts the same address twice in a CC line. Adding more rows per person (see the cleanup plan) makes this more likely.
-11. **Fixed (untested). Initials case.** One of the blank rows above is lowercase `njg`. `Order_Query` upper-cases `A2`, `Update_Sched` does not, and `GetOrdComments` compares initials case-sensitively (VBA text comparison is binary by default), so a lowercase row never appeared in that engineer's Previous Comments. Initials are now upper-cased when written and compared without case.
-12. **Approval reminder with no sent date.** If `BA` is blank and you choose a reminder in `UserForm1`, the email says
-    the approvals were last sent on `12:00:00 AM`. The email is only displayed, so it can be caught before sending.
-    More orders have a checkbox now, so this is easier to hit.
+11. **Fixed. Initials case.** One of the blank rows above is lowercase `njg`. `Order_Query` upper-cases `A2`, `Update_Sched` does not, and `GetOrdComments` compares initials case-sensitively (VBA text comparison is binary by default), so a lowercase row never appeared in that engineer's Previous Comments. Initials are now upper-cased when written and compared without case.
+12. **Fixed (untested). Approval reminder with no sent date.** The email said the approvals were last sent on
+    `12:00:00 AM` when `BA` was blank. It now drops the date ("I last sent."), and also treats `1/1/1990` as no date.
 
 ## Cleanup plan
 
@@ -641,10 +648,10 @@ them on every Update), and `Query_Results!BG` and `Query_Results2!BG` (every que
 1. Remove `Release_Count` and the `CJ:DI` block (owner: stale metric).
 2. `Order_Details`: replace the `BJ1`, `BJ2`, `BJ47`, `BJ48` XLOOKUPs (and the roster range bug) with one SQL lookup of
    `PC1`, `ME1`, `PM`, `PE` initials in `WW_Prod_Eng_Names`. Needs B1 first for PM and PE names.
-3. **Done (untested):** approvals from DocTypes.
-4. **Done (untested):** history row bug and initials case; also the certified email discipline.
+3. **Done (tested):** approvals from DocTypes.
+4. **Done (tested):** history row bug and initials case; also the certified email discipline.
 5. Clear through column `BG` when loading (or stop selecting `Price`).
-6. **Done (untested):** old server paths, except the `J:` and `pacdwg` links (group D).
+6. **Done (tested):** old server paths, except the `J:` and `pacdwg` links (group D).
 7. Delete test routines (cleanup item 10) and the duplicate connection constants.
 8. **Done (tested):** removed the BOM compare code and the Add/Delete helper-sheet dependencies.
 
