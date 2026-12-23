@@ -197,7 +197,8 @@ Sub Order_Query()
         Dim productionScheduler As String: productionScheduler = QueryResultsWS.Cells(i, 22).Value
         
         
-        If QueryResultsWS.Cells(i, 41).Value > 3 Then
+        'Scheduled approval date, only used for display. 1/1/1900 and 1/1/1990 both mean "no date".
+        If QueryResultsWS.Cells(i, 41).Value > DateSerial(1990, 1, 1) Then
             Apps_Out = QueryResultsWS.Cells(i, 41).Value
         Else
             Apps_Out = 2
@@ -232,9 +233,10 @@ Sub Order_Query()
             
             ScheduleWS.Cells(JJ, "BB").Value = UCase$(productionScheduler)
             
-            If Apps_Out > 3 Then
+            If RequiresApprovals(QueryResultsWS.Cells(i, 13).Value) Then
                 Dim CBX As CheckBox
-                ScheduleWS.Cells(JJ, 8).Value = Apps_Out
+                'The date can be missing even though approvals are required
+                If Apps_Out > 3 Then ScheduleWS.Cells(JJ, 8).Value = Apps_Out
                 Set CBX = ScheduleWS.CheckBoxes.Add(Cells(JJ, 16).Left, Cells(JJ, 16).Top, 50, 17.25)
                 CBX.Caption = vbNullString
                 CBX.LinkedCell = "P" & JJ
@@ -448,6 +450,15 @@ Sub Order_Details()
     
 End Sub
 
+'DocTypes is typed in at order entry, normally as slash separated letters such as "A/C/E/M"
+'(A = approvals, C = certified, E = electrical, M = mechanical). "N/A" must not count as an A.
+Private Function RequiresApprovals(ByVal doc_types As String) As Boolean
+    Dim letters As String
+    letters = Replace(UCase$(Replace(doc_types, " ", vbNullString)), "N/A", vbNullString)
+    If letters = "NA" Then Exit Function
+    RequiresApprovals = InStr(letters, "A") > 0
+End Function
+
 Function copy_if_date(input_range As Range) As String
 
     copy_if_date = IIf(input_range.Value > 3, input_range.Value, vbNullString)
@@ -464,7 +475,7 @@ Sub Update_Sched()
     Dim FiltNotes As String
     Dim Tday As Date
 
-    EngInit = ScheduleWS.Range("A2").Value
+    EngInit = UCase$(ScheduleWS.Range("A2").Value)
     Tday = ScheduleWS.Range("Z1").Value
 
     Set oCon = New ADODB.connection
@@ -489,7 +500,9 @@ Sub Update_Sched()
         Next K
         
         If Ord = 0 Then Exit For
-        If (ScheduleWS.Cells(i, 14).Value > vbNullString Or OrdStatus <> CurStat(i)) Then
+        'Log a row only for a comment or a real status change. PrevStatus is column AD, the status
+        'as it was loaded; CurStat is not filled until the next loop.
+        If (Nots <> vbNullString Or NewSts <> PrevStatus) Then
             AssyStr = vbNullString
             AssyStr = "'" & EngInit & "', "      ' Engineer
             AssyStr = AssyStr & Ord & ", '"      ' Order Number
@@ -591,7 +604,7 @@ Sub LaterNotes()
     Dim EngInit As String
     Dim AssyStr As String
     
-    EngInit = ScheduleWS.Range("A2").Value
+    EngInit = UCase$(ScheduleWS.Range("A2").Value)
     Ord = LaterNotesWS.Cells(4, 2).Value
     EngNote = LaterNotesWS.Cells(4, 3).Value
 
@@ -818,7 +831,7 @@ Function GetOrdComments(OrderCom)
     lastRow = QueryResultsWS.Cells(Rows.Count, 78).End(xlUp).Row
     oRs.Close
     For K = 3 To lastRow
-        If ((QueryResultsWS.Cells(K, 77).Value = ProdEng) And (QueryResultsWS.Cells(K, 81).Value <> vbNullString)) Then
+        If ((StrComp(CStr(QueryResultsWS.Cells(K, 77).Value), CStr(ProdEng), vbTextCompare) = 0) And (QueryResultsWS.Cells(K, 81).Value <> vbNullString)) Then
             If GetOrdComments <> vbNullString Then
                 GetOrdComments = GetOrdComments & Chr$(10)
             End If

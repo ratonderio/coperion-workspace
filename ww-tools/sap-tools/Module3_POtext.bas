@@ -36,9 +36,9 @@ Sub SearchPOtext()
         'Set Connection to Whitewater Database
         Set oCon = New ADODB.Connection
         If PlantIndex = 1 Then
-            oCon.ConnectionString = "Provider=Microsoft.ace.OLEDB.12.0; Data Source=" & "\\USLXA-P-FS01\kansas_city\Distributed Information SOURCE\Long Description Search\PAC1 SAP Long Description Search.accdb" & ";"
+            oCon.ConnectionString = "Provider=Microsoft.ace.OLEDB.12.0; Data Source=" & "\\cop.hi.corp\fileserver\CFE\CPS\FS01\kansas_city\Distributed Information SOURCE\Long Description Search\PAC1 SAP Long Description Search.accdb" & ";"
         Else
-            oCon.ConnectionString = "Provider=Microsoft.ace.OLEDB.12.0; Data Source=" & "\\USLXA-P-FS01\kansas_city\Distributed Information SOURCE\Long Description Search\SAP Long Description Search.accdb" & ";"
+            oCon.ConnectionString = "Provider=Microsoft.ace.OLEDB.12.0; Data Source=" & "\\cop.hi.corp\fileserver\CFE\CPS\FS01\kansas_city\Distributed Information SOURCE\Long Description Search\SAP Long Description Search.accdb" & ";"
         End If
         oCon.Open
     

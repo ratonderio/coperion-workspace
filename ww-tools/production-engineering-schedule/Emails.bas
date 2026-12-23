@@ -239,6 +239,7 @@ Sub SendCertifiedEmail(ByVal order_number As String)
     
     'Eng Type
     EngType = IIf(UCase$(ScheduleWS.Range("AJ2").Value) = "PC", "Electrical", "Mechanical")
+    OthEngType = IIf(EngType = "Electrical", "Mechanical", "Electrical")
     
     'Other engineer's email, either PC or ME
     Dim OtherEngEmail As String
@@ -427,7 +428,7 @@ End Sub
 Sub TransferFiles(NodeText As String)
 
     Dim OrdPrefix As String
-    OrdPrefix = "\\USLXA-P-FS01\Sabetha\Orders\Orders\"
+    OrdPrefix = SABETHA_ORDERS_PATH
 
     OrdFold = OrdPrefix & Mid$(UserForm1.orderNumber, 1, 7) & "000\" & Mid$(UserForm1.orderNumber, 1, 10) & "*"
     TxtLine = Dir(OrdFold, vbDirectory)

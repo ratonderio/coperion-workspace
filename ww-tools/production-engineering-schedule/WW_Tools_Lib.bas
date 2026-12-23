@@ -3,6 +3,9 @@ Attribute VB_Name = "WW_Tools_Lib"
 Option Explicit
 Option Base 1
 
+'Order folders on the file server (was \\USLXA-P-FS01\sabetha before the server move)
+Public Const SABETHA_ORDERS_PATH As String = "\\cop.hi.corp\fileserver\CFE\CPS\FS01\sabetha\Orders\Orders\"
+
 'Enum for SAP V Keys
 Public Enum V_Keys
     V_Enter = 0
@@ -312,7 +315,7 @@ Public Sub download_order_review(order_number As String, ByRef was_successful As
     Dim file_found As String
     
     On Error GoTo inError
-    source_address = "\\USLXA-P-FS01\sabetha\Orders\Orders\" & Left$(order_number, 7) & "000\"
+    source_address = SABETHA_ORDERS_PATH & Left$(order_number, 7) & "000\"
     file_found = Dir((source_address & order_number & "*"), vbDirectory)
     
     If (ScheduleWS.Range("AJ2") = "PC") Then
@@ -344,7 +347,7 @@ Public Sub download_order_entry(order_number As String, ByRef was_successful As 
     Dim file_found_ihco As String
     
     On Error GoTo inError
-    source_address_ordentry = "\\USLXA-P-FS01\sabetha\Orders\Orders\" & Left$(order_number, 7) & "000\"
+    source_address_ordentry = SABETHA_ORDERS_PATH & Left$(order_number, 7) & "000\"
     file_found_ordentry = Dir((source_address_ordentry & order_number & "*"), vbDirectory)
     
     source_address_ordentry = source_address_ordentry & file_found_ordentry & "\Sales\Quote Cost Sheet\"
@@ -375,7 +378,7 @@ Public Sub download_order_text(order_number As String, ByRef was_successful As B
     Dim file_found As String
     
     On Error GoTo inError
-    source_address = "\\USLXA-P-FS01\sabetha\Orders\Orders\" & Left$(order_number, 7) & "000\"
+    source_address = SABETHA_ORDERS_PATH & Left$(order_number, 7) & "000\"
     file_found = Dir((source_address & order_number & "*"), vbDirectory)
     
     source_address = source_address & file_found & "\Engineering Documents\Order_Text\"

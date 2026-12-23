@@ -48,6 +48,11 @@ numbers and employee names and emails. The layouts below are transcribed from th
   `Workbook_Open` now calls `hide_worksheets` (it never had), Later_Notes fills its Scheduler Notes table, and
   `ShowEmailTemplates` un-hides its sheet first. **None of this VBA has been compiled or run.**
 
+- **Sixth pass (2026-12-23):** the owner imported the fifth-pass VBA, reported that all tests passed, and deleted
+  the three Add/Delete helper sheets. VBA changed since (batch 1): approvals come from DocTypes, the blank history
+  row and initials case bugs, the certified email's discipline, and the old file server paths.
+  **The batch 1 VBA has not been compiled or run.**
+
 Still missing:
 
 - **The three hand-typed tables on Query_Results2** (`BH3:BK24`, `BH50:BJ97`, `BH101:BK121`) are described from the owner's account, not from a screenshot. See the cleanup plan.
@@ -76,7 +81,7 @@ matched to a tab only by similarity of name are **[inferred]**.
 | Later_Notes | `LaterNotesWS` | Add a note to a released order; read all notes for an order. See "Later_Notes sheet". | No |
 | Weekly_Notes | `WeeklyNotesWS` | This week's notes, used by the dashboard email. See "Weekly_Notes sheet". | No |
 | Add_Delete_Entry | `AddDeleteEntryWS` | Add/delete (revision) tracking. Red tab. See "Add_Delete_Entry sheet". | No |
-| AddDeleteInfo, AddDeleteSupplement, AddDeleteKPIs | `AddDeleteInfoWS`, `AddDeleteSupplementWS`, `AddDeleteKPIsWS` | **No longer used by the VBA; to be deleted** (see "Add_Delete_Entry sheet"). | No |
+| AddDeleteInfo, AddDeleteSupplement, AddDeleteKPIs | `AddDeleteInfoWS`, `AddDeleteSupplementWS`, `AddDeleteKPIsWS` | **Deleted** by the owner on 2026-12-23 (see "Add_Delete_Entry sheet"). |
 | Full Database Dump | `FullDatabaseDumpWS` | Scratch: six tables for one order, side by side (see Order_Details). | Yes |
 | SQL Tables, Dev_Tools | `SQL_TablesWS`, `DevToolsWS` | Developer utilities (table/column dictionary, dropdowns). | Dev_Tools |
 | Update Descriptions | `SAP_DescriptionsUpdateWS` | SAP material description updater (`get_sap_object`). | Yes |
@@ -144,7 +149,7 @@ updated (and the dashboard email stops at row 59). **[code]**
 | E | 5 | Document Types | DocTypes (col M) | Slash-separated letters: **A = approvals, C = certified drawings, E = electrical, M = mechanical** **[owner]**. So it says whether the order needs customer approvals and certified drawings, and whether it has an electrical and/or mechanical engineering component. Values seen: `A/C/E/M`, `A/C/E`, `C/E`. |
 | F | 6 | Other Engineer | the *other* discipline's engineer: ME1 (col R) when you are PC, PC1 (col P) when you are ME | |
 | G | 7 | Scheduled Pre-Release | PC_PreRel (col 46) or ME_PreRel (col 47) | Shows `-` when the stored date is 3 or less (the "no date" placeholder). |
-| H | 8 | Scheduled Approvals Out | Apps_Out_0 (col 41), only if greater than 3 | Also decides whether the checkbox in P is created. **Planned change:** decide this from DocTypes containing `A` instead (see Decided changes). |
+| H | 8 | Scheduled Approvals Out | Apps_Out_0 (col 41), only for orders that need approvals and only if later than 1/1/1990 | Blank when the date is missing or bad. |
 | I | 9 | Scheduled Release | PC_Rel_F (col 50) or ME_Rel_F (col 51) | The forecast ("final") release date. |
 | J | 10 | Estimated Hours | PC_Est + PC_CO_Est (cols 25+26) or ME_Est + ME_CO_Est (cols 27+28), summed over the order's lines | |
 | K | 11 | Actual Hours | nothing | Never written. Actual hours are not maintained (README). |
@@ -152,7 +157,7 @@ updated (and the dashboard email stops at row 59). **[code]**
 | M | 13 | Status | PC_Status (col 35) or ME_Status (col 36) | Editable. Valid values listed in `Z4:Z12` (below). |
 | N | 14 | New Comments | nothing | Typed by the engineer; saved by `Update_Sched`. Quotes and line feeds are replaced with spaces; max 254 characters stored. |
 | O | 15 | Previous Comments | `GetOrdComments` | `[mm/dd/yy] comment`, only this engineer's non-blank comments, joined with line feeds. |
-| P | 16 | Approvals Received | a checkbox shape | Linked cell is `P<row>`. Ticked when PC_Apps_Back / ME_Apps_Back is a real date. Created only when H has a date. Clicking runs `UpdateAppsBackDate`, which opens `UserForm1`. Each checkbox is named with its row number, which is how the form finds its row (`Application.Caller`). |
+| P | 16 | Approvals Received | a checkbox shape | Linked cell is `P<row>`. Ticked when PC_Apps_Back / ME_Apps_Back is a real date. Created when DocTypes contains an `A` (`RequiresApprovals` in `Schedule.bas`; `N/A` does not count). Clicking runs `UpdateAppsBackDate`, which opens `UserForm1`. Each checkbox is named with its row number, which is how the form finds its row (`Application.Caller`). |
 
 ### Helper cells (right of the visible area)
 
@@ -188,7 +193,7 @@ Schedule sheet, applied to rows 4 to 42 only (the highlighting stops after 39 or
 
 Other sheets: Released `M4:M1048576` (cell = "LATE": red fill, stop). Full Database Dump `A2:BR18` and
 Order_Details `BK4:BM5` (cell = "uniqid": pink fill; header highlighting left over from pasted tables).
-AddDeleteSupplement `J2:L100` (red fill when `L < 0`; a leftover of the removed BOM compare).
+The inventory also showed a rule on the since deleted AddDeleteSupplement sheet.
 Weekly_Notes and Later_Notes only apply cell borders.
 
 ## Buttons, shapes and named ranges **[owner]**
@@ -203,7 +208,7 @@ run a loop over `ws.Shapes` printing `shp.OnAction` to get that. Sheets not list
 | Weekly_Notes | Rounded Rectangle 1 "Get Notes" (E2), Rounded Rectangle 3 "Send Email" (G2) |
 | Order_Details | Run Query (E1), Get Documents (K1) |
 | Add_Delete_Entry | Get Order Info (C1), Line Items Listbox (A3), Insert Add Delete (H1), Update Production Transmittal (H7), Get Order History (P2), Button 19 = Clear Local Cache (P7), plus 11 hover comments |
-| AddDeleteSupplement | Button 4 (M2), Button 5 (Z2), Button 6 (Z5): BOM-era buttons on a sheet that is going away |
+| AddDeleteSupplement (deleted since) | Button 4 (M2), Button 5 (Z2), Button 6 (Z5): BOM-era buttons |
 | Query_Results2 | Button 1 "Update AE" (BP4) |
 | Order Count | `btnGetOrderCount` (A10) |
 
@@ -434,10 +439,10 @@ Add_Delete_Entry layout (dark blue form on top, reference lists below, history t
 | **Clear Local Cache** | `clear_cache_button_press`: deletes **every** file in the local tools cache folder (`...\WW_Tools\Tools Cache`) except `Open.XLS`, `Parts.XLS` and `Shipped.XLS`, shows a message, then lists what is left in `AddDeleteSupplement!AA`. |
 | `R10:AF` | History table = the 15 `Order_KPI` columns: `R` KPI_ID, `S` order, `T` date, `U` engineer, `V` lines affected, `W` description, `X` reason code, `Y` action, `Z` material, `AA` quantity, `AB` revision, `AC` ad_active, `AD` eng_complete, `AE` manufacturing_eng_complete, `AF` production_complete. `AC:AF` hold Y/N flags that this workbook never writes (its INSERT names ten columns), so they come from database defaults or another tool. |
 
-### The three helper sheets (to be deleted)
+### The three helper sheets (deleted)
 
 `AddDeleteInfo!B3:B300` held `=IF('Full Database Dump'!K3 = "", "", K3 & ": " & L3 & " - " & M3)` **[owner]**, the
-source of the list box. As of 2026-12-23 the VBA no longer reads or writes any of the three sheets:
+source of the list box. The owner deleted all three sheets on 2026-12-23 after testing the VBA that stopped using them:
 
 - `fill_listbox_items` builds the same strings straight from Full Database Dump `K:M`.
 - `is_duplicate` counts matching `Order_KPI` rows instead of pasting them to `AddDeleteInfo!AA1`. It is **used**,
@@ -448,10 +453,7 @@ source of the list box. As of 2026-12-23 the VBA no longer reads or writes any o
   `test_bom_import`, `import_bom_from_workbook`, `test_get_sql_recordset`, `check_cache`, `check_cache_button_press`.
 - `AddDeleteKPIs` holds an old list pulled from `Prod_Eng`; a formula search for it finds nothing **[owner]**.
 
-**Order for deleting the sheets:** first get the new VBA into the workbook and run Debug, Compile VBAProject. Then
-search the workbook (Ctrl+F, formulas, whole workbook) for `AddDeleteInfo!`, `AddDeleteSupplement!` and
-`FullOrderNumber`; then delete the three sheets and the `FullOrderNumber` name. Deleting a sheet before the new
-code is in gives compile errors, because its code name disappears.
+If a `FullOrderNumber` name is still listed in Formulas, Name Manager it now points nowhere and can be deleted.
 
 The reason code table on Add_Delete_Entry (`A11:D16`) is live and is not part of any of this.
 
@@ -497,16 +499,16 @@ to build a change-order email.
   both dead or obsolete. The replacement is a link to the order's Windchill folder
   (`WindchillObject.GetFolderUrlByOrderNumber`). **Pinned by the owner: needs some programming, later.**
 
-## Decided changes (agreed with the owner, not yet implemented)
+## Decided changes (agreed with the owner)
 
-1. **Approvals required comes from DocTypes, not from a date.** Today `Order_Query` shows Scheduled Approvals Out
-   (column H) and creates the Approvals Received checkbox only when `Apps_Out_0` is greater than 3. That
-   field holds bad data for some orders (for example `1/1/1990`, "a quirk of bad DB data entry" **[owner]**). Instead, the order needs approvals
-   when DocTypes contains an `A`. When `A` is present but the date is missing or bogus, column H stays blank and the checkbox is still created **[owner]**. Only `Order_Query` uses the date test in the VBA; `Order_Details` just displays the dates.
+1. **Approvals required comes from DocTypes, not from a date. Done (untested).** `Apps_Out_0` holds bad data for
+   some orders (for example `1/1/1990`, "a quirk of bad DB data entry" **[owner]**), so `Order_Query` now creates
+   the Approvals Received checkbox when DocTypes contains an `A`. When the date is missing or bad, column H stays
+   blank and the checkbox is still created **[owner]**. `Order_Details` still just displays the dates.
 2. **Windchill folder link** replaces the `J:\Orders` and `pacdwg` links (pinned, see above).
-3. **Old server paths get fixed on the next pass** (below).
+3. **Old server paths. Done (untested)** for Get Documents and the PO text search (below).
 
-## Old server paths **[owner]** (to fix next pass)
+## Old server paths **[owner]**
 
 | Old | New |
 | --- | --- |
@@ -525,16 +527,15 @@ Where the old names still appear (found by searching the repo):
 
 | Where | What |
 | --- | --- |
-| `WW_Tools_Lib.bas:322, 354, 385` | `\\USLXA-P-FS01\sabetha\Orders\Orders\...` in `download_order_review`, `download_order_entry`, `download_order_text` (used by Get Documents) |
-| `Emails.bas:430` | same path in `TransferFiles` (only called from commented-out code) |
 | `Schedule.bas:259, 265` | `J:\Orders\...` (drive dead) |
 | `Schedule.bas:409, 419` | `pacdwg.schenckprocess.com` release form links |
 | `production-engineering-manager/prodeng-manager.bas:439, 446, 593, 601` | `J:\Orders\...` |
-| `sap-tools/Module3_POtext.bas:39, 41` | `\\USLXA-P-FS01\kansas_city\Distributed Information SOURCE\...` |
 | `prodeng-manager.bas:907, 2345, 2387`; `sap-tools/BOMCreation.frm:736`, `Module2_BOM.bas:678` | `@schenckprocess.com` email addresses (README says addresses are now `ktron.com`) |
 
 Already on the new path: the `WW_User` constants and `download_production_order`
-(`\\cop.hi.corp\fileserver\CFE\CPS\WWQ-FS01\...`).
+(`\\cop.hi.corp\fileserver\CFE\CPS\WWQ-FS01\...`). Fixed in batch 1 (untested): the three Get Documents
+downloads and `TransferFiles` now use `SABETHA_ORDERS_PATH` (`WW_Tools_Lib.bas`), and the two PO text search
+databases in `sap-tools/Module3_POtext.bas` use the new `FS01` path.
 
 ## Stale, leftover or suspect (candidates for cleanup)
 
@@ -558,14 +559,14 @@ Confidence: **High** = evidence in code, screenshots or the owner's confirmation
 | 13 | The roster has duplicate rows (for example the same person listed twice) | Visible in the Schedule roster; XLOOKUP just takes the first | Low impact |
 | 14 | Query_Results2 `BH50:BJ97` (PM and PE list) and `BH101:BK121` (AE and aftermarket sales list) | `BH50` is **still read**, by `BJ47`/`BJ48` for Order_Details `G3`/`H3`. `BH101` is read only by `BJ99`/`BK99`, which nothing reads. **[owner]**: all sales contacts are department `AE`, which the SQL AE list (`BU:CB`) already supplies | `BH101`: High (clear). `BH50`: replace with the database first (cleanup plan B1, C2) |
 | 15 | `Query_Results!BG` and `Query_Results2!BG` (`Price`) | Never cleared, never read | High |
-| 16 | `AddDeleteInfo`, `AddDeleteSupplement`, `AddDeleteKPIs` sheets | The BOM code and every VBA dependency are removed; **[owner]** wants them gone | High: delete after importing the code |
+| 16 | `AddDeleteInfo`, `AddDeleteSupplement`, `AddDeleteKPIs` sheets | The BOM code and every VBA dependency were removed, then the sheets were deleted | **Done** |
 | 17 | Released print area `A1:O36` | Rows below 36 do not print | Medium |
 | 18 | `SQL Tables` sheet is not in `hide_worksheets` | A developer utility that every user still sees | Low: ask the owner |
 | 19 | Data validation leftovers: `Schedule!L15`, `O6`, `Weekly_Notes!E27`, `SQL Tables!Z1` | Hover notes in odd places and a `test1,test2,test3` list | Medium |
 
 ## Bugs and quirks found while mapping
 
-1. **Blank history rows on the first Update after opening: confirmed.** `Update_Sched` decides whether to insert a
+1. **Fixed (untested). Blank history rows on the first Update after opening (confirmed).** `Update_Sched` decides whether to insert a
    `cpe_schedule` row with `If Notes <> "" Or OrdStatus <> CurStat(i)`, but `CurStat` is only filled by a *later*
    loop in the same routine, so it is empty on the first press after the workbook opens and every order passes
    the test. Each session therefore writes one blank-comment row with identical previous and new status per order.
@@ -574,10 +575,10 @@ Confidence: **High** = evidence in code, screenshots or the owner's confirmation
    ACP and `njg`. These are the same rows that sit in the hidden Query_Results scratch area (`BZ3:CD17`),
    which is why they are not visible on the normal sheets (those skip blank comments). The code explains the
    rows; it does not explain why several engineers wrote to one order, which is probably people viewing it
-   through the initials cell. Fix: compare `M` against `AD` (status before update) directly instead of `CurStat`.
-2. **`SendCertifiedEmail` never sets `OthEngType`.** It uses whatever the global held from an earlier
-   approval email. For an ME engineer who sends a certified email first in a session, the "other engineer" CC
-   list is built from the wrong discipline. **Medium confidence** (code reading only).
+   through the initials cell. The fix compares `M` against `AD` (status before update) instead of `CurStat`. Rows already written stay in the table.
+2. **Fixed (untested). `SendCertifiedEmail` never set `OthEngType`.** It used whatever the global held from an earlier
+   approval email. For an ME engineer who sent a certified email first in a session, the "other engineer" CC
+   list was built from the wrong discipline. **Medium confidence** (code reading only).
 3. **Roster lookups with different row limits:** Schedule uses rows 4 to 100, `Query_Results2!BJ1`/`BJ2` use 52 and 55. See Query_Results2.
 4. **Positional column access.** All of `Schedule.bas` indexes `Prod_Eng` by position (`Cells(i, 35)`). If `Prod_Eng`
    gains a column anywhere but the end, every index is wrong. The SQL Tables sheet is the reference.
@@ -591,11 +592,14 @@ Confidence: **High** = evidence in code, screenshots or the owner's confirmation
 8. **XLOOKUP dependency** (Excel 2021 or Microsoft 365) for the roster, the title and the user lookup.
 9. **`Price` (BG) is never cleared** on either query sheet; see Query_Results.
 10. **`WW_Prod_Eng_Names` can hold the same person twice** (visible in the roster), and `Emails.bas` looks up email addresses by initials without `DISTINCT`, so a duplicate row puts the same address twice in a CC line. Adding more rows per person (see the cleanup plan) makes this more likely.
-11. **Initials case.** One of the blank rows above is lowercase `njg`. `Order_Query` upper-cases `A2`, `Update_Sched` does not, and `GetOrdComments` compares initials case-sensitively (VBA text comparison is binary by default), so a lowercase row never appears in that engineer's Previous Comments. **Medium confidence** (code reading plus that one row).
+11. **Fixed (untested). Initials case.** One of the blank rows above is lowercase `njg`. `Order_Query` upper-cases `A2`, `Update_Sched` does not, and `GetOrdComments` compares initials case-sensitively (VBA text comparison is binary by default), so a lowercase row never appeared in that engineer's Previous Comments. Initials are now upper-cased when written and compared without case.
+12. **Approval reminder with no sent date.** If `BA` is blank and you choose a reminder in `UserForm1`, the email says
+    the approvals were last sent on `12:00:00 AM`. The email is only displayed, so it can be caught before sending.
+    More orders have a checkbox now, so this is easier to hit.
 
-## Cleanup plan (proposed; group C item 8 and the sheet hiding are done in code)
+## Cleanup plan
 
-The owner will review, then decide. Grouped by what has to change, safest first.
+Grouped by what has to change, safest first.
 
 **A. Sheet only, no VBA, no database (done by hand in the workbook)**
 
@@ -618,7 +622,7 @@ Three rules before touching anything:
 | A5 | Data validation leftovers: `Schedule!L15`, `Schedule!O6`, `Weekly_Notes!E27`, `SQL Tables!Z1`: Data, Data Validation, Clear All | Hover notes and a test list. Do **not** touch `Later_Notes!N1:N2` (feeds two dropdowns). |
 | A6 | Optional: extend `Schedule!M43:M50` dropdown and the conditional formatting from row 42 to row 50 | `Update_Sched` handles rows 4 to 50. |
 | A7 | `Released`: clear hidden column `J` and the `M1`/`N1` averages; keep the columns | Actual hours are not maintained. Skip if you plan to start tracking them. |
-| A8 | Delete `AddDeleteInfo`, `AddDeleteSupplement`, `AddDeleteKPIs` | **Only after** the new VBA is imported and compiles. Steps under "The three helper sheets". |
+| A8 | **Done:** deleted `AddDeleteInfo`, `AddDeleteSupplement`, `AddDeleteKPIs` | Imported and tested first. |
 
 Wait until the matching VBA change (group C) before clearing: `Query_Results!CJ:DI` and `CI` (`Release_Count` refills
 them on every Update), and `Query_Results!BG` and `Query_Results2!BG` (every query refills them).
@@ -637,12 +641,12 @@ them on every Update), and `Query_Results!BG` and `Query_Results2!BG` (every que
 1. Remove `Release_Count` and the `CJ:DI` block (owner: stale metric).
 2. `Order_Details`: replace the `BJ1`, `BJ2`, `BJ47`, `BJ48` XLOOKUPs (and the roster range bug) with one SQL lookup of
    `PC1`, `ME1`, `PM`, `PE` initials in `WW_Prod_Eng_Names`. Needs B1 first for PM and PE names.
-3. Approvals from DocTypes (decided above).
-4. Fix the history row bug (compare `M` with `AD`); upper-case initials consistently.
+3. **Done (untested):** approvals from DocTypes.
+4. **Done (untested):** history row bug and initials case; also the certified email discipline.
 5. Clear through column `BG` when loading (or stop selecting `Price`).
-6. Old server paths (table above).
+6. **Done (untested):** old server paths, except the `J:` and `pacdwg` links (group D).
 7. Delete test routines (cleanup item 10) and the duplicate connection constants.
-8. **Done (untested):** removed the BOM compare code and the Add/Delete helper-sheet dependencies.
+8. **Done (tested):** removed the BOM compare code and the Add/Delete helper-sheet dependencies.
 
 **D. Pinned:** Windchill folder link replacing the `J:` and `pacdwg` links.
 
